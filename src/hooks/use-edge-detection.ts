@@ -3,34 +3,27 @@ import { useEffect } from 'react'
 interface UseEdgeDetectionOptions {
   dockSide: 'left' | 'right' | 'top'
   onEdgeHover: () => void
-  threshold?: number
   enabled: boolean
+  threshold?: number
 }
 
-export function useEdgeDetection({ 
-  dockSide, 
-  onEdgeHover, 
+export function useEdgeDetection({
+  dockSide,
+  onEdgeHover,
   enabled,
-  threshold = 5 
+  threshold = 5
 }: UseEdgeDetectionOptions) {
   useEffect(() => {
     if (!enabled) return
 
-    const handleMouseMove = (e: MouseEvent) => {
-      const screenWidth = window.innerWidth
-      const screenHeight = window.innerHeight
+    const handleMouseMove = (event: MouseEvent) => {
+      const { clientX, clientY } = event
 
-      let isAtEdge = false
+      const nearLeft = dockSide === 'left' && clientX <= threshold
+      const nearRight = dockSide === 'right' && window.innerWidth - clientX <= threshold
+      const nearTop = dockSide === 'top' && clientY <= threshold
 
-      if (dockSide === 'right') {
-        isAtEdge = e.clientX >= screenWidth - threshold
-      } else if (dockSide === 'left') {
-        isAtEdge = e.clientX <= threshold
-      } else if (dockSide === 'top') {
-        isAtEdge = e.clientY <= threshold
-      }
-
-      if (isAtEdge) {
+      if (nearLeft || nearRight || nearTop) {
         onEdgeHover()
       }
     }
@@ -42,3 +35,26 @@ export function useEdgeDetection({
     }
   }, [dockSide, onEdgeHover, enabled, threshold])
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

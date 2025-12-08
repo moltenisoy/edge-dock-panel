@@ -1,8 +1,8 @@
-import { useState, useEffect, ReactNode } from 'react'
+import { useEffect, useState, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-export type TileSize = '1x1' | '2x1' | '1x2' | '2x2' | '4x2'
-export type AnimationType = 'flip' | 'slideshow' | 'carousel' | 'cube' | 'pulse' | 'none'
+export type TileSize = '1x1' | '1x2' | '2x1' | '2x2'
+export type AnimationType = 'none' | 'pulse' | 'cube' | 'flip' | 'slideshow' | 'carousel'
 
 export interface SubTile {
   content: ReactNode
@@ -24,16 +24,15 @@ export interface LiveTileProps {
 }
 
 const sizeClasses: Record<TileSize, string> = {
-  '1x1': 'w-[120px] h-[120px]',
-  '2x1': 'w-[250px] h-[120px]',
-  '1x2': 'w-[120px] h-[250px]',
-  '2x2': 'w-[250px] h-[250px]',
-  '4x2': 'w-[510px] h-[250px]'
+  '1x1': 'w-[140px] h-[140px]',
+  '1x2': 'w-[140px] h-[300px]',
+  '2x1': 'w-[300px] h-[140px]',
+  '2x2': 'w-[300px] h-[300px]'
 }
 
 export function LiveTile({
   size,
-  backgroundColor = 'var(--tile-purple)',
+  backgroundColor = 'var(--tile-blue)',
   backgroundImage,
   animationType = 'none',
   content,
@@ -47,10 +46,19 @@ export function LiveTile({
   const [isFlipped, setIsFlipped] = useState(false)
 
   useEffect(() => {
-    if (animationType === 'slideshow' && slideshowContent.length > 0) {
+    if (animationType === 'slideshow' && slideshowContent.length > 1) {
       const interval = setInterval(() => {
         setCurrentSlide((prev) => (prev + 1) % slideshowContent.length)
       }, 3000)
+      return () => clearInterval(interval)
+    }
+  }, [animationType, slideshowContent.length])
+
+  useEffect(() => {
+    if (animationType === 'carousel' && slideshowContent.length > 1) {
+      const interval = setInterval(() => {
+        setCurrentSlide((prev) => (prev + 1) % slideshowContent.length)
+      }, 2500)
       return () => clearInterval(interval)
     }
   }, [animationType, slideshowContent.length])
@@ -63,15 +71,6 @@ export function LiveTile({
       return () => clearInterval(interval)
     }
   }, [animationType, backContent])
-
-  useEffect(() => {
-    if (animationType === 'carousel' && slideshowContent.length > 0) {
-      const interval = setInterval(() => {
-        setCurrentSlide((prev) => (prev + 1) % slideshowContent.length)
-      }, 2500)
-      return () => clearInterval(interval)
-    }
-  }, [animationType, slideshowContent.length])
 
   const renderSubTiles = () => {
     if (!subTiles || subTiles.length === 0) return null
@@ -110,7 +109,7 @@ export function LiveTile({
             <div
               key={index}
               className={cn(
-                'absolute inset-0 flex items-center justify-center transition-opacity duration-400',
+                'absolute inset-0 flex items-center justify-center transition-opacity duration-500',
                 index === currentSlide ? 'opacity-100' : 'opacity-0'
               )}
             >
@@ -148,7 +147,7 @@ export function LiveTile({
         <div className="relative w-full h-full tile-container">
           <div
             className={cn(
-              'absolute inset-0 flex items-center justify-center tile-face transition-all duration-600',
+              'absolute inset-0 flex items-center justify-center tile-face transition-all duration-500',
               isFlipped ? 'opacity-0 rotate-y-180' : 'opacity-100'
             )}
             style={{ backfaceVisibility: 'hidden' }}
@@ -157,7 +156,7 @@ export function LiveTile({
           </div>
           <div
             className={cn(
-              'absolute inset-0 flex items-center justify-center tile-face tile-face-back transition-all duration-600',
+              'absolute inset-0 flex items-center justify-center tile-face tile-face-back transition-all duration-500',
               isFlipped ? 'opacity-100' : 'opacity-0'
             )}
             style={{ backfaceVisibility: 'hidden' }}
@@ -199,3 +198,4 @@ export function LiveTile({
     </div>
   )
 }
+

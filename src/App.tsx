@@ -4,6 +4,7 @@ import { EdgeTab } from './components/EdgeTab'
 import { EdgePanel } from './components/EdgePanel'
 import { SettingsDialog } from './components/SettingsDialog'
 import { useKeyboardShortcut } from './hooks/use-keyboard-shortcut'
+import { useEdgeDetection } from './hooks/use-edge-detection'
 import { Sparkle, Code, Cpu } from '@phosphor-icons/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card'
 import { Badge } from './components/ui/badge'
@@ -12,6 +13,7 @@ interface Settings {
   animationSpeed: number
   soundEnabled: boolean
   autoSave: boolean
+  dockSide: 'left' | 'right' | 'top'
 }
 
 function App() {
@@ -21,11 +23,13 @@ function App() {
   const [settings = {
     animationSpeed: 1,
     soundEnabled: false,
-    autoSave: true
+    autoSave: true,
+    dockSide: 'right' as const
   }, setSettings] = useKV<Settings>('panel-settings', {
     animationSpeed: 1,
     soundEnabled: false,
-    autoSave: true
+    autoSave: true,
+    dockSide: 'right'
   })
 
   const togglePanel = useCallback(() => {
@@ -43,6 +47,16 @@ function App() {
     () => setIsOpen(false),
     isOpen
   )
+
+  useEdgeDetection({
+    dockSide: settings.dockSide,
+    onEdgeHover: () => {
+      if (!isOpen) {
+        setIsOpen(true)
+      }
+    },
+    enabled: !isOpen
+  })
 
   useEffect(() => {
     if (isOpen) {
@@ -64,11 +78,16 @@ function App() {
             <h1 className="text-5xl font-bold tracking-tight">Edge Panel Demo</h1>
           </div>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            A modern, glassmorphic sidebar that slides in from the edge with smooth animations and keyboard shortcuts
+            Auto-hide sidebar with edge detection, CSS transforms, and configurable dock positions
           </p>
-          <Badge variant="outline" className="text-sm px-4 py-2 border-accent/30 text-accent font-mono">
-            Press Ctrl+Space to toggle
-          </Badge>
+          <div className="flex items-center justify-center gap-3">
+            <Badge variant="outline" className="text-sm px-4 py-2 border-accent/30 text-accent font-mono">
+              Press Ctrl+Space to toggle
+            </Badge>
+            <Badge variant="outline" className="text-sm px-4 py-2 border-accent/30 text-accent font-mono">
+              Hover screen edge to open
+            </Badge>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6 mb-8">
@@ -99,15 +118,15 @@ function App() {
                   <Cpu size={24} className="text-accent" weight="duotone" />
                 </div>
                 <div>
-                  <CardTitle>Smooth Animations</CardTitle>
-                  <CardDescription className="mt-1">Spring physics & momentum</CardDescription>
+                  <CardTitle>CSS Transform Animations</CardTitle>
+                  <CardDescription className="mt-1">Ease-out-back cubic bezier</CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Powered by Framer Motion with spring physics for natural, momentum-based slide animations 
-                that feel responsive and polished.
+                Pure CSS transforms with cubic-bezier(0.34, 1.56, 0.64, 1) timing for smooth, 
+                performant slide animations with a satisfying bounce effect.
               </p>
             </CardContent>
           </Card>
@@ -128,6 +147,39 @@ function App() {
                   <strong className="text-foreground">Edge-docked interaction</strong>
                   <p className="text-sm text-muted-foreground mt-1">
                     Panel docks to the right edge with a subtle tab indicator when closed
+                  </p>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <div className="h-6 w-6 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <div className="h-2 w-2 rounded-full bg-accent"></div>
+                </div>
+                <div>
+                  <strong className="text-foreground">Configurable dock side</strong>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Choose left, right, or top edge positioning from settings
+                  </p>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <div className="h-6 w-6 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <div className="h-2 w-2 rounded-full bg-accent"></div>
+                </div>
+                <div>
+                  <strong className="text-foreground">Edge hover detection</strong>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Move mouse to screen edge (within 5px) to automatically open the panel
+                  </p>
+                </div>
+              </li>
+              <li className="flex items-start gap-3">
+                <div className="h-6 w-6 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <div className="h-2 w-2 rounded-full bg-accent"></div>
+                </div>
+                <div>
+                  <strong className="text-foreground">Auto-hide after inactivity</strong>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Panel automatically hides after 5 seconds of no mouse activity or when you move away
                   </p>
                 </div>
               </li>
@@ -161,7 +213,7 @@ function App() {
                 <div>
                   <strong className="text-foreground">Customizable settings</strong>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Adjust animation speed, enable sound effects, and configure auto-save behavior
+                    Adjust animation speed, dock side position, and other preferences
                   </p>
                 </div>
               </li>
@@ -169,14 +221,17 @@ function App() {
           </CardContent>
         </Card>
 
-        <div className="mt-12 text-center">
+        <div className="mt-12 text-center space-y-2">
           <p className="text-sm text-muted-foreground">
-            Click the edge tab or press <kbd className="px-2 py-1 bg-card rounded text-xs font-mono border border-border">Ctrl+Space</kbd> to get started
+            Hover at the screen edge, click the tab, or press <kbd className="px-2 py-1 bg-card rounded text-xs font-mono border border-border">Ctrl+Space</kbd> to get started
+          </p>
+          <p className="text-xs text-muted-foreground/70">
+            Panel auto-hides after 5 seconds of inactivity
           </p>
         </div>
       </div>
 
-      <EdgeTab onClick={togglePanel} isOpen={isOpen} />
+      <EdgeTab onClick={togglePanel} isOpen={isOpen} dockSide={settings.dockSide} />
       
       <EdgePanel
         isOpen={isOpen}
@@ -184,6 +239,7 @@ function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
         notes={notes}
         onNotesChange={setNotes}
+        dockSide={settings.dockSide}
       />
       
       <SettingsDialog

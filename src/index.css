@@ -109,3 +109,7 @@
     oklch(0.18 0.04 250) 100%
   );
 }
+
+.panel-slide {
+  will-change: transform;
+}

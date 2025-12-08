@@ -3,6 +3,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface SettingsDialogProps {
   isOpen: boolean
@@ -11,6 +12,7 @@ interface SettingsDialogProps {
     animationSpeed: number
     soundEnabled: boolean
     autoSave: boolean
+    dockSide: 'left' | 'right' | 'top'
   }
   onSettingsChange: (settings: SettingsDialogProps['settings']) => void
 }
@@ -86,6 +88,32 @@ export function SettingsDialog({ isOpen, onClose, settings, onSettingsChange }: 
                 checked={settings.autoSave}
                 onCheckedChange={(checked) => updateSetting('autoSave', checked)}
               />
+            </div>
+            
+            <Separator />
+            
+            <div className="space-y-3">
+              <div className="space-y-0.5">
+                <Label htmlFor="dock-side" className="text-sm font-medium">
+                  Dock Side
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Choose where the panel appears
+                </p>
+              </div>
+              <Select 
+                value={settings.dockSide} 
+                onValueChange={(value: 'left' | 'right' | 'top') => updateSetting('dockSide', value)}
+              >
+                <SelectTrigger id="dock-side" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="left">Left Edge</SelectItem>
+                  <SelectItem value="right">Right Edge</SelectItem>
+                  <SelectItem value="top">Top Edge</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>

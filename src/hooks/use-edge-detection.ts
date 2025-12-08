@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 
+interface UseEdgeDetectionOptions {
+  dockSide: 'left' | 'right' | 'top'
   onEdgeHover: () => void
   threshold?: number
-
-  dockSide, 
-  enabled,
+  enabled: boolean
 }
 
 export function useEdgeDetection({ 
@@ -35,7 +35,10 @@ export function useEdgeDetection({
       }
     }
 
+    window.addEventListener('mousemove', handleMouseMove)
 
-
-
-
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove)
+    }
+  }, [dockSide, onEdgeHover, enabled, threshold])
+}

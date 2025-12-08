@@ -21,6 +21,7 @@ export interface LiveTileProps {
   subTiles?: SubTile[]
   onClick?: () => void
   className?: string
+  interval?: number
 }
 
 const sizeClasses: Record<TileSize, string> = {
@@ -41,11 +42,13 @@ export function LiveTile({
   slideshowContent = [],
   subTiles,
   onClick,
-  className
+  className,
+  interval = 5000
 }: LiveTileProps) {
   const [currentSlide, setCurrentSlide] = useState(0)
   const [isFlipped, setIsFlipped] = useState(false)
   const intervalRef = useRef<number | null>(null)
+  const tileRef = useRef<HTMLDivElement>(null)
 
   const clearIntervalRef = () => {
     if (intervalRef.current !== null) {
@@ -59,40 +62,50 @@ export function LiveTile({
     if (animationType === 'slideshow' && slideshowContent.length > 1) {
       intervalRef.current = window.setInterval(() => {
         setCurrentSlide((prev) => (prev + 1) % slideshowContent.length)
-      }, 3000)
+      }, interval)
     }
     return clearIntervalRef
-  }, [animationType, slideshowContent.length])
+  }, [animationType, slideshowContent.length, interval])
 
   useEffect(() => {
     clearIntervalRef()
     if (animationType === 'carousel' && slideshowContent.length > 1) {
       intervalRef.current = window.setInterval(() => {
         setCurrentSlide((prev) => (prev + 1) % slideshowContent.length)
-      }, 2500)
+      }, interval)
     }
     return clearIntervalRef
-  }, [animationType, slideshowContent.length])
+  }, [animationType, slideshowContent.length, interval])
 
   useEffect(() => {
     clearIntervalRef()
     if (animationType === 'flip' && backContent) {
       intervalRef.current = window.setInterval(() => {
         setIsFlipped((prev) => !prev)
-      }, 4000)
+      }, interval)
     }
     return clearIntervalRef
-  }, [animationType, backContent])
+  }, [animationType, backContent, interval])
+
+  useEffect(() => {
+    clearIntervalRef()
+    if (animationType === 'cube') {
+      intervalRef.current = window.setInterval(() => {
+        setIsFlipped((prev) => !prev)
+      }, interval)
+    }
+    return clearIntervalRef
+  }, [animationType, interval])
 
   const renderSubTiles = () => {
     if (!subTiles || subTiles.length === 0) return null
 
     return (
-      <div className="grid grid-cols-2 grid-rows-2 gap-1 w-full h-full">
+      <div className="grid grid-cols-2 grid-rows-2 gap-1 w-full h-full p-1">
         {subTiles.slice(0, 4).map((subTile, index) => (
           <div
             key={index}
-            className="relative overflow-hidden rounded-sm flex items-center justify-center text-white"
+            className="tile-base tile-hover-peek relative overflow-hidden rounded-sm flex items-center justify-center text-white"
             style={{
               backgroundColor: subTile.backgroundColor || 'var(--tile-blue)',
               backgroundImage: subTile.backgroundImage
@@ -121,7 +134,7 @@ export function LiveTile({
             <div
               key={index}
               className={cn(
-                'absolute inset-0 flex items-center justify-center transition-opacity duration-500',
+                'tile-slideshow-item absolute inset-0 flex items-center justify-center transition-opacity duration-700 ease-in-out',
                 index === currentSlide ? 'opacity-100' : 'opacity-0'
               )}
             >
@@ -136,15 +149,17 @@ export function LiveTile({
       return (
         <div className="relative w-full h-full overflow-hidden">
           <div
-            className="flex transition-transform duration-500 ease-out h-full"
+            className="flex h-full"
             style={{
-              transform: `translateX(-${currentSlide * 100}%)`
+              transform: `translateX(-${currentSlide * 100}%)`,
+              transition: 'transform 600ms cubic-bezier(0.4, 0, 0.2, 1)',
+              willChange: 'transform'
             }}
           >
             {slideshowContent.map((slideContent, index) => (
               <div
                 key={index}
-                className="min-w-full h-full flex items-center justify-center"
+                className="tile-slideshow-item min-w-full h-full flex items-center justify-center flex-shrink-0"
               >
                 {slideContent}
               </div>
@@ -156,24 +171,39 @@ export function LiveTile({
 
     if (animationType === 'flip' && backContent) {
       return (
-        <div className="relative w-full h-full tile-container">
+        <div className="tile-flip-container">
           <div
-            className={cn(
-              'absolute inset-0 flex items-center justify-center tile-face transition-all duration-500',
-              isFlipped ? 'opacity-0 rotate-y-180' : 'opacity-100'
-            )}
-            style={{ backfaceVisibility: 'hidden' }}
+            className="tile-flip-inner"
+            style={{
+              transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'
+            }}
           >
-            {content}
+            <div className="tile-flip-front">
+              {content}
+            </div>
+            <div className="tile-flip-back">
+              {backContent}
+            </div>
           </div>
+        </div>
+      )
+    }
+
+    if (animationType === 'cube' && backContent) {
+      return (
+        <div className="tile-flip-container">
           <div
-            className={cn(
-              'absolute inset-0 flex items-center justify-center tile-face tile-face-back transition-all duration-500',
-              isFlipped ? 'opacity-100' : 'opacity-0'
-            )}
-            style={{ backfaceVisibility: 'hidden' }}
+            className="tile-flip-inner"
+            style={{
+              transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'
+            }}
           >
-            {backContent}
+            <div className="tile-flip-front">
+              {content}
+            </div>
+            <div className="tile-flip-back">
+              {backContent}
+            </div>
           </div>
         </div>
       )
@@ -183,19 +213,17 @@ export function LiveTile({
   }
 
   const animationClass = () => {
-    if (animationType === 'pulse') return 'tile-pulse'
-    if (animationType === 'cube') return 'tile-cube'
+    if (animationType === 'pulse') return 'tile-pulse-animation'
     return ''
   }
 
   return (
     <div
+      ref={tileRef}
       onClick={onClick}
       className={cn(
-        'relative overflow-hidden rounded-lg flex items-center justify-center text-white cursor-pointer',
-        'shadow-md transition-all',
+        'tile-base tile-hover-peek',
         sizeClasses[size],
-        onClick && 'tile-hover-lift',
         animationClass(),
         className
       )}

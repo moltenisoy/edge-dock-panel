@@ -34,6 +34,7 @@ interface TileConfig {
     content: React.ReactNode
     backgroundColor?: string
   }>
+  interval?: number
 }
 
 function App() {
@@ -58,6 +59,7 @@ function App() {
       size: '1x1',
       backgroundColor: 'var(--tile-blue)',
       animationType: 'flip',
+      interval: 4000,
       content: (
         <div className="flex flex-col items-center gap-2">
           <Envelope size={48} weight="duotone" />
@@ -76,6 +78,7 @@ function App() {
       size: '2x1',
       backgroundColor: 'var(--tile-green)',
       animationType: 'carousel',
+      interval: 4500,
       slideshowContent: [
         (
           <div key="steps" className="flex items-center gap-4 px-6">
@@ -111,6 +114,7 @@ function App() {
       size: '1x2',
       backgroundColor: 'var(--tile-orange)',
       animationType: 'slideshow',
+      interval: 5000,
       slideshowContent: [
         (
           <div key="photos" className="flex flex-col items-center gap-3">
@@ -192,6 +196,7 @@ function App() {
       size: '1x1',
       backgroundColor: 'var(--tile-yellow)',
       animationType: 'flip',
+      interval: 6000,
       content: (
         <div className="flex flex-col items-center gap-2">
           <Sun size={48} weight="duotone" />
@@ -251,6 +256,7 @@ function App() {
       size: '2x1',
       backgroundColor: 'var(--tile-cyan)',
       animationType: 'flip',
+      interval: 5500,
       content: (
         <div className="flex items-center gap-4 px-6">
           <Cloud size={48} weight="duotone" />
@@ -272,11 +278,19 @@ function App() {
       size: '1x2',
       backgroundColor: 'var(--tile-pink)',
       animationType: 'cube',
+      interval: 7000,
       content: (
         <div className="flex flex-col items-center gap-3">
           <Star size={56} weight="duotone" />
           <div className="text-sm">Favorites</div>
           <div className="text-2xl font-bold font-mono">42</div>
+        </div>
+      ),
+      backContent: (
+        <div className="flex flex-col items-center gap-3">
+          <Star size={56} weight="fill" />
+          <div className="text-sm">Most Recent</div>
+          <div className="text-xs">Updated 2h ago</div>
         </div>
       )
     },
@@ -306,7 +320,7 @@ function App() {
             Live Tiles Dashboard
           </h1>
           <p className="text-muted-foreground text-lg">
-            Windows-inspired animated tiles with masonry layout
+            Hardware-accelerated 3D animations with CSS transforms, 60fps performance
           </p>
         </div>
 
@@ -322,6 +336,7 @@ function App() {
               backContent={tile.backContent}
               slideshowContent={tile.slideshowContent}
               subTiles={tile.subTiles}
+              interval={tile.interval}
               onClick={() => handleTileClick(tile.id)}
             />
           ))}
@@ -329,39 +344,39 @@ function App() {
 
         <div className="mt-12 grid md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl">
           <div className="p-6 rounded-lg bg-card border border-border">
-            <div className="text-sm font-semibold mb-2 text-primary">Flip Animation</div>
+            <div className="text-sm font-semibold mb-2 text-primary">3D Flip (CSS Transform)</div>
             <p className="text-xs text-muted-foreground">
-              Tiles rotate to show back content every 4 seconds
+              Hardware-accelerated rotateY(180deg) with backface-visibility. Flips between front/back faces every 4-6s
             </p>
           </div>
           <div className="p-6 rounded-lg bg-card border border-border">
-            <div className="text-sm font-semibold mb-2 text-primary">Slideshow</div>
+            <div className="text-sm font-semibold mb-2 text-primary">Slideshow (Fade)</div>
             <p className="text-xs text-muted-foreground">
-              Crossfades between multiple content items with smooth transitions
+              Smooth opacity transitions between content items. 700ms crossfade every 5s with GPU acceleration
             </p>
           </div>
           <div className="p-6 rounded-lg bg-card border border-border">
-            <div className="text-sm font-semibold mb-2 text-primary">Carousel</div>
+            <div className="text-sm font-semibold mb-2 text-primary">Carousel (Slide)</div>
             <p className="text-xs text-muted-foreground">
-              Slides horizontally through content in an infinite loop
+              translate3d horizontal slides with transform. 600ms easing every 4.5s using will-change optimization
             </p>
           </div>
           <div className="p-6 rounded-lg bg-card border border-border">
-            <div className="text-sm font-semibold mb-2 text-primary">Cube</div>
+            <div className="text-sm font-semibold mb-2 text-primary">Cube (3D Rotation)</div>
             <p className="text-xs text-muted-foreground">
-              3D cube rotation effect for dynamic tile transformations
+              3D perspective transform with preserve-3d. Smooth 180deg Y-axis rotation every 7s
             </p>
           </div>
           <div className="p-6 rounded-lg bg-card border border-border">
-            <div className="text-sm font-semibold mb-2 text-primary">Pulse</div>
+            <div className="text-sm font-semibold mb-2 text-primary">Pulse Animation</div>
             <p className="text-xs text-muted-foreground">
-              Gentle breathing animation with scale and shadow effects
+              Continuous scale(1.03) breathing effect with 3s cycle. Zero layout thrashing via transform-only
             </p>
           </div>
           <div className="p-6 rounded-lg bg-card border border-border">
-            <div className="text-sm font-semibold mb-2 text-primary">Sub-Tiles</div>
+            <div className="text-sm font-semibold mb-2 text-primary">Hover Peek (scale 1.1)</div>
             <p className="text-xs text-muted-foreground">
-              2x2 grid of mini-tiles inside a single tile for grouped content
+              translate3d + scale(1.1) + enhanced shadow on hover. 200ms cubic-bezier for buttery smooth interaction
             </p>
           </div>
         </div>

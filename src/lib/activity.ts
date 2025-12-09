@@ -1,13 +1,13 @@
 import { Activity } from '../types'
 
+export function formatFileSize(bytes: number): string {
+  if (bytes === 0) return '0 B'
   
-  const sizes = ['B', 'KB', 'MB
-  
-  const k = 1024
   const sizes = ['B', 'KB', 'MB', 'GB']
+  const k = 1024
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   
-  const seconds = Math.floor((now - timestamp) / 1000)
+  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`
 }
 
 export function getRelativeTime(timestamp: number): string {
@@ -30,6 +30,11 @@ export async function logActivity(
     id: `activity-${Date.now()}`,
     type,
     description,
+    timestamp: Date.now()
+  }
+  
+  await spark.kv.set('activities', [newActivity, ...activities].slice(0, 100))
+}
 
 
 

@@ -1,400 +1,279 @@
 import { useState, useEffect } from 'react'
 import { useKV } from '@github/spark/hooks'
-import { LiveTile } from './components/LiveTile'
-import { AddPhotoDialog } from './components/AddPhotoDialog'
-import { AddBookmarkDialog } from './components/AddBookmarkDialog'
-import { AddNoteDialog } from './components/AddNoteDialog'
+import { QuickLaunchTile, SidebarSettings, ActionType } from './types'
+import { QuickLaunchSidebar } from './components/QuickLaunchSidebar'
+import { AddTileDialog } from './components/AddTileDialog'
+import { SettingsPanel } from './components/SettingsPanel'
+import { EdgeTrigger } from './components/EdgeTrigger'
 import { Button } from './components/ui/button'
-import {
-  Image as ImageIcon,
-  BookmarkSimple,
-  Note as NoteIcon,
-  ClockClockwise,
-  UploadSimple,
-  Plus,
-  PencilSimple,
-  Trash,
-  File,
-  Globe,
-  FolderOpen,
-  FileText,
-  Folder
-} from '@phosphor-icons/react'
-import { Photo, Bookmark, Note, Activity, RecentFile, BrowserHistory, GalleryImage, DocumentContent, FolderItem } from './types'
-import { useActivity } from './hooks/use-activity'
-import { getRelativeTime, formatFileSize } from './lib/activity'
-import { 
-  generateRecentFiles, 
-  generateBrowserHistory, 
-  generateGalleryImages, 
-  generateDocumentContent,
-  generateFolderContents,
-  getFileIcon
-} from './lib/mock-data'
 import { toast } from 'sonner'
+import * as PhosphorIcons from '@phosphor-icons/react'
+
+const DEFAULT_SETTINGS: SidebarSettings = {
+  width: 300,
+  backgroundColor: 'oklch(0.25 0.02 250)',
+  acrylicOpacity: 0.95,
+  backgroundImage: undefined,
+  gridColumns: 3,
+  gridRows: 4,
+  tileSize: 80,
+  animationSpeed: 300,
+  dockPosition: 'left',
+  autoHide: false,
+  showLabels: true
+}
 
 function App() {
-  const [photos, setPhotos] = useKV<Photo[]>('photos', [])
-  const [bookmarks, setBookmarks] = useKV<Bookmark[]>('bookmarks', [])
-  const [notes, setNotes] = useKV<Note[]>('notes', [])
-  const [activities, setActivities] = useKV<Activity[]>('activities', [])
+  const [tiles, setTiles] = useKV<QuickLaunchTile[]>('quicklaunch-tiles', [])
+  const [settings, setSettings] = useKV<SidebarSettings>('quicklaunch-settings', DEFAULT_SETTINGS)
   
-  const [photoDialogOpen, setPhotoDialogOpen] = useState(false)
-  const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState(false)
-  const [noteDialogOpen, setNoteDialogOpen] = useState(false)
-  const [editingNote, setEditingNote] = useState<Note | undefined>()
-  
-  const [recentFiles, setRecentFiles] = useState<RecentFile[]>([])
-  const [browserHistory, setBrowserHistory] = useState<BrowserHistory[]>([])
-  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([])
-  const [documents, setDocuments] = useState<DocumentContent[]>([])
-  const [folderContents, setFolderContents] = useState<FolderItem[]>([])
-  const [currentDocIndex, setCurrentDocIndex] = useState(0)
-  
-  const { logActivity } = useActivity()
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [addDialogOpen, setAddDialogOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   useEffect(() => {
-    setRecentFiles(generateRecentFiles())
-    setBrowserHistory(generateBrowserHistory())
-    setGalleryImages(generateGalleryImages())
-    setDocuments(generateDocumentContent())
-    setFolderContents(generateFolderContents())
-    
-    const interval = setInterval(() => {
-      const files = generateRecentFiles()
-      setRecentFiles(files.sort(() => Math.random() - 0.5))
-    }, 15000)
-    
-    return () => clearInterval(interval)
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.altKey && e.key === 'l') {
+        e.preventDefault()
+        setIsSidebarOpen(prev => !prev)
+      }
+      if (e.ctrlKey && e.altKey && e.key === 'c') {
+        e.preventDefault()
+        setSettingsOpen(true)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  const handlePhotosAdded = (newPhotos: Photo[]) => {
-    setPhotos(current => [...(current || []), ...newPhotos])
-  }
+  useEffect(() => {
+    if (!isSidebarOpen || !settings?.autoHide) return
 
-  const handleBookmarkAdded = (bookmark: Bookmark) => {
-    setBookmarks(current => [...(current || []), bookmark])
-  }
-
-  const handleNoteSaved = (note: Note) => {
-    setNotes(current => {
-      const arr = current || []
-      const existing = arr.find(n => n.id === note.id)
-      if (existing) {
-        return arr.map(n => n.id === note.id ? note : n)
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (!target.closest('[data-sidebar]') && !target.closest('[data-dialog]')) {
+        setIsSidebarOpen(false)
       }
-      return [...arr, note]
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [isSidebarOpen, settings?.autoHide])
+
+  const handleExecuteTile = async (tile: QuickLaunchTile) => {
+    const actionMessages: Record<ActionType, string> = {
+      'open-file': `Opening ${tile.filePath || 'file'}...`,
+      'open-folder': `Opening ${tile.filePath || 'folder'}...`,
+      'volume-down': 'Volume decreased by 20%',
+      'volume-up': 'Volume increased by 20%',
+      'mute-toggle': 'Toggled mute',
+      'airplane-mode': 'Toggled airplane mode',
+      'wifi-toggle': 'Toggled WiFi',
+      'bluetooth-toggle': 'Toggled Bluetooth',
+      'disable-animations': 'Toggled system animations',
+      'brightness-up': 'Brightness increased by 10%',
+      'brightness-down': 'Brightness decreased by 10%',
+      'night-light': 'Toggled night light',
+      'screenshot': 'Screenshot captured',
+      'lock-screen': 'Screen locked',
+      'custom-script': tile.customScript ? `Executing: ${tile.customScript.slice(0, 50)}...` : 'Executing custom script...'
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 400))
+    
+    toast.success(actionMessages[tile.actionType], {
+      description: 'Action simulated in browser environment'
     })
   }
 
-  const handleDeletePhoto = async (photoId: string) => {
-    setPhotos(current => (current || []).filter(p => p.id !== photoId))
-    await logActivity('tile_clicked', 'Deleted a photo')
-    toast.success('Photo deleted')
-  }
-
-  const handleDeleteBookmark = async (bookmarkId: string) => {
-    setBookmarks(current => (current || []).filter(b => b.id !== bookmarkId))
-    await logActivity('tile_clicked', 'Deleted a bookmark')
-    toast.success('Bookmark deleted')
-  }
-
-  const handleDeleteNote = async (noteId: string) => {
-    setNotes(current => (current || []).filter(n => n.id !== noteId))
-    await logActivity('tile_clicked', 'Deleted a note')
-    toast.success('Note deleted')
-  }
-
-  const handleEditNote = (note: Note) => {
-    setEditingNote(note)
-    setNoteDialogOpen(true)
-  }
-
-  const handleOpenBookmark = async (bookmark: Bookmark) => {
-    window.open(bookmark.url, '_blank')
-    await logActivity('tile_clicked', `Opened bookmark: ${bookmark.title}`)
-  }
-
-  const handleFileClick = async (file: RecentFile) => {
-    await logActivity('file_accessed', `Opened: ${file.name}`)
-    toast.info(`Opening ${file.name}`)
-  }
-
-  const handleWebsiteClick = async (site: BrowserHistory) => {
-    window.open(site.url, '_blank')
-    await logActivity('website_visited', `Visited: ${site.title}`)
-  }
-
-  const getActivityIcon = (type: Activity['type']) => {
-    switch (type) {
-      case 'photo_added': return <ImageIcon size={16} weight="duotone" />
-      case 'bookmark_added': return <BookmarkSimple size={16} weight="duotone" />
-      case 'note_created': return <NoteIcon size={16} weight="duotone" />
-      case 'note_updated': return <PencilSimple size={16} weight="duotone" />
-      case 'file_accessed': return <File size={16} weight="duotone" />
-      case 'website_visited': return <Globe size={16} weight="duotone" />
-      default: return <ClockClockwise size={16} weight="duotone" />
+  const handleAddTile = (
+    title: string,
+    actionType: ActionType,
+    icon: string,
+    color: string,
+    customScript?: string,
+    filePath?: string
+  ) => {
+    const newTile: QuickLaunchTile = {
+      id: `tile-${Date.now()}`,
+      title,
+      actionType,
+      icon,
+      color,
+      order: (tiles || []).length,
+      customScript,
+      filePath,
+      createdAt: Date.now()
     }
+
+    setTiles(current => [...(current || []), newTile])
+    toast.success('Tile added successfully')
+  }
+
+  const handleDeleteTile = (id: string) => {
+    setTiles(current => (current || []).filter(t => t.id !== id))
+    toast.info('Tile removed')
+  }
+
+  const handleReorderTiles = (reorderedTiles: QuickLaunchTile[]) => {
+    const tilesWithUpdatedOrder = reorderedTiles.map((tile, index) => ({
+      ...tile,
+      order: index
+    }))
+    setTiles(tilesWithUpdatedOrder)
+  }
+
+  const handleSettingsChange = (newSettings: SidebarSettings) => {
+    setSettings(newSettings)
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-        <div className="mb-8 lg:mb-12">
-          <h1 className="text-4xl lg:text-5xl font-bold tracking-tight mb-3">
-            System Dashboard
-          </h1>
-          <p className="text-muted-foreground text-lg">
-            Live tiles with file system monitoring, browser history, and real-time updates
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="container mx-auto px-6 py-12 max-w-4xl">
+        <div className="text-center mb-12">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <PhosphorIcons.Lightning size={48} weight="duotone" className="text-accent" />
+            <h1 className="text-5xl font-bold tracking-tight">QuickLaunch</h1>
+          </div>
+          <p className="text-xl text-muted-foreground mb-8">
+            Windows-inspired sidebar with pinnable quick action tiles
           </p>
-        </div>
-
-        <div className="mb-6 flex flex-wrap gap-3">
-          <Button onClick={() => setPhotoDialogOpen(true)}>
-            <Plus className="mr-2" size={18} weight="bold" />
-            Add Photos
-          </Button>
-          <Button onClick={() => setBookmarkDialogOpen(true)} variant="secondary">
-            <Plus className="mr-2" size={18} weight="bold" />
-            Add Bookmark
-          </Button>
-          <Button onClick={() => {
-            setEditingNote(undefined)
-            setNoteDialogOpen(true)
-          }} variant="secondary">
-            <Plus className="mr-2" size={18} weight="bold" />
-            Create Note
-          </Button>
-        </div>
-
-        <div className="flex flex-wrap gap-4 items-start justify-start">
-          <LiveTile
-            size="2x2"
-            backgroundColor="var(--tile-purple)"
-            animationType="slideshow"
-            interval={4000}
-            slideshowContent={recentFiles.slice(0, 6).map(file => (
-              <div 
-                key={file.id} 
-                className="flex flex-col items-center justify-center gap-3 p-6 w-full h-full cursor-pointer"
-                onClick={() => handleFileClick(file)}
+          
+          <div className="flex flex-col items-center gap-4">
+            <div className="flex gap-3 flex-wrap justify-center">
+              <Button
+                size="lg"
+                onClick={() => setIsSidebarOpen(true)}
+                className="gap-2"
               >
-                <div className="text-6xl">{getFileIcon(file.extension)}</div>
-                <div className="text-center">
-                  <div className="text-lg font-semibold truncate w-full px-4">{file.name}</div>
-                  <div className="text-xs opacity-90 mt-1">{formatFileSize(file.size)}</div>
-                  <div className="text-xs opacity-75 mt-1">{getRelativeTime(file.lastAccessed)}</div>
-                </div>
-              </div>
-            ))}
-          />
-
-          <LiveTile
-            size="2x1"
-            backgroundColor="var(--tile-blue)"
-            animationType="carousel"
-            interval={5000}
-            slideshowContent={browserHistory.map(site => (
-              <div
-                key={site.id}
-                className="flex items-center gap-4 px-6 w-full group cursor-pointer"
-                onClick={() => handleWebsiteClick(site)}
+                <PhosphorIcons.Sidebar size={20} weight="duotone" />
+                Open Sidebar
+                <kbd className="ml-2 px-2 py-1 text-xs rounded bg-background/50 border">
+                  Ctrl+Alt+L
+                </kbd>
+              </Button>
+              
+              <Button
+                size="lg"
+                variant="secondary"
+                onClick={() => setSettingsOpen(true)}
+                className="gap-2"
               >
-                <img 
-                  src={site.favicon} 
-                  alt="" 
-                  className="w-10 h-10"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none'
-                  }}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="text-lg font-semibold truncate">{site.title}</div>
-                  <div className="text-xs opacity-90 truncate flex items-center gap-2">
-                    <span>{new URL(site.url).hostname}</span>
-                    <span>•</span>
-                    <span>{site.visitCount} visits</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          />
+                <PhosphorIcons.Gear size={20} weight="duotone" />
+                Settings
+                <kbd className="ml-2 px-2 py-1 text-xs rounded bg-background/50 border">
+                  Ctrl+Alt+C
+                </kbd>
+              </Button>
 
-          <LiveTile
-            size="2x2"
-            backgroundColor="var(--tile-green)"
-            animationType="slideshow"
-            interval={3000}
-            slideshowContent={galleryImages.map(img => (
-              <div key={img.id} className="relative w-full h-full">
-                <img
-                  src={img.thumbnail}
-                  alt={img.name}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-                  <div className="text-sm font-semibold">{img.name}</div>
-                  <div className="text-xs opacity-90">{formatFileSize(img.size)}</div>
-                </div>
-              </div>
-            ))}
-          />
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => setAddDialogOpen(true)}
+                className="gap-2"
+              >
+                <PhosphorIcons.Plus size={20} weight="bold" />
+                Add Tile
+              </Button>
+            </div>
 
-          <LiveTile
-            size="1x2"
-            backgroundColor="var(--tile-orange)"
-            animationType="slideshow"
-            interval={8000}
-            slideshowContent={documents.map((doc, index) => (
-              <div key={doc.id} className="flex flex-col p-4 w-full h-full overflow-hidden">
-                <div className="flex items-center gap-2 mb-3">
-                  <FileText size={24} weight="duotone" />
-                  <div className="text-xs font-bold truncate">{doc.name}</div>
-                </div>
-                <div className="flex-1 overflow-auto text-xs leading-relaxed opacity-90 whitespace-pre-wrap">
-                  {doc.content.slice(0, 300)}...
-                </div>
-                <div className="text-xs opacity-75 mt-2">{getRelativeTime(doc.lastModified)}</div>
-              </div>
-            ))}
-          />
-
-          <LiveTile
-            size="2x2"
-            backgroundColor="var(--tile-pink)"
-            animationType="none"
-            content={(
-              <div className="flex flex-col w-full h-full p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <FolderOpen size={32} weight="duotone" />
-                  <div>
-                    <div className="text-xl font-bold">Documents Folder</div>
-                    <div className="text-xs opacity-90">{folderContents.length} items</div>
-                  </div>
-                </div>
-                
-                <div className="flex-1 overflow-y-auto space-y-2">
-                  {folderContents.map(item => (
-                    <div key={item.id} className="flex items-center gap-3 text-sm bg-white/10 rounded p-2 cursor-pointer hover:bg-white/20 transition-colors">
-                      {item.type === 'folder' ? (
-                        <Folder size={24} weight="duotone" />
-                      ) : typeof item.thumbnail === 'string' && item.thumbnail.startsWith('http') ? (
-                        <img src={item.thumbnail} alt="" className="w-6 h-6 object-cover rounded" />
-                      ) : (
-                        <div className="text-xl">{item.thumbnail || '📄'}</div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="truncate font-medium">{item.name}</div>
-                        <div className="text-xs opacity-75">
-                          {item.size ? formatFileSize(item.size) : 'Folder'} • {getRelativeTime(item.dateModified)}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          />
-
-          <LiveTile
-            size="2x2"
-            backgroundColor="var(--tile-cyan)"
-            animationType="none"
-            content={(
-              <div className="flex flex-col w-full h-full p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <ClockClockwise size={32} weight="duotone" />
-                  <div>
-                    <div className="text-xl font-bold">Recent Activity</div>
-                    <div className="text-xs opacity-90">{activities?.length || 0} activities</div>
-                  </div>
-                </div>
-                
-                <div className="flex-1 overflow-y-auto space-y-2">
-                  {(activities?.length || 0) === 0 ? (
-                    <div className="text-sm opacity-75 text-center mt-8">
-                      No activity yet. Start interacting with tiles!
-                    </div>
-                  ) : (
-                    (activities || []).slice(0, 10).map(activity => (
-                      <div key={activity.id} className="flex items-start gap-2 text-sm bg-white/10 rounded p-2">
-                        <div className="mt-0.5">{getActivityIcon(activity.type)}</div>
-                        <div className="flex-1 min-w-0">
-                          <div className="truncate">{activity.description}</div>
-                          <div className="text-xs opacity-75">{getRelativeTime(activity.timestamp)}</div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-          />
-
-          <LiveTile
-            size="2x1"
-            backgroundColor="var(--tile-yellow)"
-            animationType="pulse"
-            content={(
-              <div className="flex items-center justify-between w-full px-8">
-                <div className="flex flex-col gap-1">
-                  <div className="text-2xl font-bold">System Stats</div>
-                  <div className="text-sm opacity-90">Real-time monitoring</div>
-                </div>
-                <div className="flex gap-6">
-                  <div className="text-center">
-                    <div className="text-3xl font-bold font-mono">{recentFiles.length}</div>
-                    <div className="text-xs opacity-80">Files</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold font-mono">{browserHistory.length}</div>
-                    <div className="text-xs opacity-80">Sites</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold font-mono">{galleryImages.length}</div>
-                    <div className="text-xs opacity-80">Photos</div>
-                  </div>
-                </div>
-              </div>
-            )}
-          />
-
-          <LiveTile
-            size="1x1"
-            backgroundColor="var(--tile-red)"
-            animationType="pulse"
-            content={(
-              <div className="flex flex-col items-center gap-2">
-                <File size={48} weight="duotone" />
-                <div className="text-center">
-                  <div className="text-xs font-semibold">Documents</div>
-                  <div className="text-2xl font-mono font-bold">{documents.length}</div>
-                </div>
-              </div>
-            )}
-          />
+            <div className="text-sm text-muted-foreground">
+              {(tiles || []).length} tile{(tiles || []).length !== 1 ? 's' : ''} configured
+            </div>
+          </div>
         </div>
 
-        <AddPhotoDialog
-          open={photoDialogOpen}
-          onOpenChange={setPhotoDialogOpen}
-          onPhotosAdded={handlePhotosAdded}
+        <div className="bg-card rounded-xl p-8 border-2 border-border shadow-lg">
+          <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
+            <PhosphorIcons.Info size={28} weight="duotone" className="text-accent" />
+            About This Demo
+          </h2>
+          
+          <div className="space-y-4 text-muted-foreground">
+            <p>
+              This is a <strong className="text-foreground">browser-based simulation</strong> of a Windows desktop utility. 
+              In a real Electron/Tauri app, tiles would execute actual system commands:
+            </p>
+            
+            <ul className="space-y-2 pl-6">
+              <li className="flex items-start gap-2">
+                <PhosphorIcons.CheckCircle size={20} weight="fill" className="text-accent mt-0.5 flex-shrink-0" />
+                <span><strong>Volume Control</strong> - PowerShell commands or native audio APIs</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <PhosphorIcons.CheckCircle size={20} weight="fill" className="text-accent mt-0.5 flex-shrink-0" />
+                <span><strong>Airplane Mode</strong> - Windows network interface management</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <PhosphorIcons.CheckCircle size={20} weight="fill" className="text-accent mt-0.5 flex-shrink-0" />
+                <span><strong>File Operations</strong> - Node.js child_process with shell.openPath</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <PhosphorIcons.CheckCircle size={20} weight="fill" className="text-accent mt-0.5 flex-shrink-0" />
+                <span><strong>Registry Edits</strong> - Windows Registry API for system settings</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <PhosphorIcons.CheckCircle size={20} weight="fill" className="text-accent mt-0.5 flex-shrink-0" />
+                <span><strong>Custom Scripts</strong> - Execute .bat, .ps1, or shell commands</span>
+              </li>
+            </ul>
+
+            <div className="bg-accent/10 border-l-4 border-accent rounded-r-lg p-4 mt-6">
+              <p className="font-medium text-accent mb-2 flex items-center gap-2">
+                <PhosphorIcons.Sparkle size={20} weight="fill" />
+                What You Can Do Here:
+              </p>
+              <ul className="space-y-1 text-sm">
+                <li>• Create and organize quick launch tiles</li>
+                <li>• Customize sidebar appearance with live preview</li>
+                <li>• Test edge-trigger behavior and animations</li>
+                <li>• Experience the UI/UX of a native desktop utility</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 text-center text-sm text-muted-foreground">
+          <p>Hover near the {settings?.dockPosition || 'left'} edge of the screen to trigger the sidebar</p>
+        </div>
+      </div>
+
+      <EdgeTrigger
+        position={settings?.dockPosition || 'left'}
+        onTrigger={() => setIsSidebarOpen(true)}
+        isOpen={isSidebarOpen}
+      />
+
+      <div data-sidebar>
+        <QuickLaunchSidebar
+          tiles={tiles || []}
+          settings={settings || DEFAULT_SETTINGS}
+          isOpen={isSidebarOpen}
+          onToggle={() => setIsSidebarOpen(prev => !prev)}
+          onExecute={handleExecuteTile}
+          onReorder={handleReorderTiles}
+          onAddTile={() => setAddDialogOpen(true)}
+          onDeleteTile={handleDeleteTile}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      </div>
+
+      <div data-dialog>
+        <AddTileDialog
+          open={addDialogOpen}
+          onOpenChange={setAddDialogOpen}
+          onAdd={handleAddTile}
         />
 
-        <AddBookmarkDialog
-          open={bookmarkDialogOpen}
-          onOpenChange={setBookmarkDialogOpen}
-          onBookmarkAdded={handleBookmarkAdded}
-        />
-
-        <AddNoteDialog
-          open={noteDialogOpen}
-          onOpenChange={(open) => {
-            setNoteDialogOpen(open)
-            if (!open) setEditingNote(undefined)
-          }}
-          onNoteSaved={handleNoteSaved}
-          editNote={editingNote}
+        <SettingsPanel
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+          settings={settings || DEFAULT_SETTINGS}
+          onSettingsChange={handleSettingsChange}
+          tiles={tiles || []}
+          onExecute={handleExecuteTile}
+          onReorder={handleReorderTiles}
         />
       </div>
     </div>

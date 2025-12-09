@@ -78,3 +78,48 @@ export interface FolderItem {
 
 export type TileSize = '1x1' | '2x1' | '1x2' | '2x2' | '4x2'
 export type AnimationType = 'none' | 'flip' | 'slideshow' | 'carousel' | 'pulse' | 'cube'
+
+export type ActionType = 
+  | 'open-file'
+  | 'volume-down'
+  | 'volume-up'
+  | 'airplane-mode'
+  | 'disable-animations'
+  | 'custom-script'
+  | 'open-folder'
+  | 'mute-toggle'
+  | 'wifi-toggle'
+  | 'bluetooth-toggle'
+  | 'brightness-up'
+  | 'brightness-down'
+  | 'night-light'
+  | 'screenshot'
+  | 'lock-screen'
+
+export type DockPosition = 'left' | 'right' | 'top' | 'bottom'
+
+export interface QuickLaunchTile {
+  id: string
+  title: string
+  actionType: ActionType
+  icon: string
+  color: string
+  order: number
+  customScript?: string
+  filePath?: string
+  createdAt: number
+}
+
+export interface SidebarSettings {
+  width: number
+  backgroundColor: string
+  acrylicOpacity: number
+  backgroundImage?: string
+  gridColumns: number
+  gridRows: number
+  tileSize: number
+  animationSpeed: number
+  dockPosition: DockPosition
+  autoHide: boolean
+  showLabels: boolean
+}

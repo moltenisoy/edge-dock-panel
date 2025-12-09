@@ -1,11 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { LiveTile } from './components/LiveTile'
 import { AddPhotoDialog } from './components/AddPhotoDialog'
 import { AddBookmarkDialog } from './components/AddBookmarkDialog'
 import { AddNoteDialog } from './components/AddNoteDialog'
 import { Button } from './components/ui/button'
-import { Badge } from './components/ui/badge'
 import {
   Image as ImageIcon,
   BookmarkSimple,
@@ -14,11 +13,24 @@ import {
   UploadSimple,
   Plus,
   PencilSimple,
-  Trash
+  Trash,
+  File,
+  Globe,
+  FolderOpen,
+  FileText,
+  Folder
 } from '@phosphor-icons/react'
-import { Photo, Bookmark, Note, Activity } from './types'
+import { Photo, Bookmark, Note, Activity, RecentFile, BrowserHistory, GalleryImage, DocumentContent, FolderItem } from './types'
 import { useActivity } from './hooks/use-activity'
 import { getRelativeTime, formatFileSize } from './lib/activity'
+import { 
+  generateRecentFiles, 
+  generateBrowserHistory, 
+  generateGalleryImages, 
+  generateDocumentContent,
+  generateFolderContents,
+  getFileIcon
+} from './lib/mock-data'
 import { toast } from 'sonner'
 
 function App() {
@@ -32,7 +44,29 @@ function App() {
   const [noteDialogOpen, setNoteDialogOpen] = useState(false)
   const [editingNote, setEditingNote] = useState<Note | undefined>()
   
+  const [recentFiles, setRecentFiles] = useState<RecentFile[]>([])
+  const [browserHistory, setBrowserHistory] = useState<BrowserHistory[]>([])
+  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([])
+  const [documents, setDocuments] = useState<DocumentContent[]>([])
+  const [folderContents, setFolderContents] = useState<FolderItem[]>([])
+  const [currentDocIndex, setCurrentDocIndex] = useState(0)
+  
   const { logActivity } = useActivity()
+
+  useEffect(() => {
+    setRecentFiles(generateRecentFiles())
+    setBrowserHistory(generateBrowserHistory())
+    setGalleryImages(generateGalleryImages())
+    setDocuments(generateDocumentContent())
+    setFolderContents(generateFolderContents())
+    
+    const interval = setInterval(() => {
+      const files = generateRecentFiles()
+      setRecentFiles(files.sort(() => Math.random() - 0.5))
+    }, 15000)
+    
+    return () => clearInterval(interval)
+  }, [])
 
   const handlePhotosAdded = (newPhotos: Photo[]) => {
     setPhotos(current => [...(current || []), ...newPhotos])
@@ -81,12 +115,24 @@ function App() {
     await logActivity('tile_clicked', `Opened bookmark: ${bookmark.title}`)
   }
 
+  const handleFileClick = async (file: RecentFile) => {
+    await logActivity('file_accessed', `Opened: ${file.name}`)
+    toast.info(`Opening ${file.name}`)
+  }
+
+  const handleWebsiteClick = async (site: BrowserHistory) => {
+    window.open(site.url, '_blank')
+    await logActivity('website_visited', `Visited: ${site.title}`)
+  }
+
   const getActivityIcon = (type: Activity['type']) => {
     switch (type) {
       case 'photo_added': return <ImageIcon size={16} weight="duotone" />
       case 'bookmark_added': return <BookmarkSimple size={16} weight="duotone" />
       case 'note_created': return <NoteIcon size={16} weight="duotone" />
       case 'note_updated': return <PencilSimple size={16} weight="duotone" />
+      case 'file_accessed': return <File size={16} weight="duotone" />
+      case 'website_visited': return <Globe size={16} weight="duotone" />
       default: return <ClockClockwise size={16} weight="duotone" />
     }
   }
@@ -96,10 +142,10 @@ function App() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
         <div className="mb-8 lg:mb-12">
           <h1 className="text-4xl lg:text-5xl font-bold tracking-tight mb-3">
-            My Dashboard
+            System Dashboard
           </h1>
           <p className="text-muted-foreground text-lg">
-            Your personal data tiles with photos, bookmarks, notes, and activity tracking
+            Live tiles with file system monitoring, browser history, and real-time updates
           </p>
         </div>
 
@@ -125,138 +171,134 @@ function App() {
           <LiveTile
             size="2x2"
             backgroundColor="var(--tile-purple)"
-            animationType={(photos?.length || 0) > 1 ? 'slideshow' : 'none'}
-            interval={5000}
-            slideshowContent={(photos?.length || 0) > 0 ? (photos || []).map(photo => (
-              <div key={photo.id} className="relative w-full h-full group">
-                <img
-                  src={photo.dataUrl}
-                  alt={photo.name}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleDeletePhoto(photo.id)
-                    }}
-                  >
-                    <Trash size={16} />
-                  </Button>
+            animationType="slideshow"
+            interval={4000}
+            slideshowContent={recentFiles.slice(0, 6).map(file => (
+              <div 
+                key={file.id} 
+                className="flex flex-col items-center justify-center gap-3 p-6 w-full h-full cursor-pointer"
+                onClick={() => handleFileClick(file)}
+              >
+                <div className="text-6xl">{getFileIcon(file.extension)}</div>
+                <div className="text-center">
+                  <div className="text-lg font-semibold truncate w-full px-4">{file.name}</div>
+                  <div className="text-xs opacity-90 mt-1">{formatFileSize(file.size)}</div>
+                  <div className="text-xs opacity-75 mt-1">{getRelativeTime(file.lastAccessed)}</div>
                 </div>
               </div>
-            )) : undefined}
-            content={(photos?.length || 0) === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-3 text-center px-4">
-                <ImageIcon size={64} weight="duotone" />
-                <div>
-                  <div className="text-lg font-semibold mb-1">Photo Gallery</div>
-                  <div className="text-sm opacity-90">No photos yet</div>
-                </div>
-              </div>
-            ) : undefined}
-            onClick={() => setPhotoDialogOpen(true)}
+            ))}
           />
 
           <LiveTile
             size="2x1"
             backgroundColor="var(--tile-blue)"
-            animationType={(bookmarks?.length || 0) > 1 ? 'carousel' : 'none'}
-            interval={4500}
-            slideshowContent={(bookmarks?.length || 0) > 0 ? (bookmarks || []).map(bookmark => (
+            animationType="carousel"
+            interval={5000}
+            slideshowContent={browserHistory.map(site => (
               <div
-                key={bookmark.id}
-                className="flex items-center gap-4 px-6 w-full group relative cursor-pointer"
-                onClick={() => handleOpenBookmark(bookmark)}
+                key={site.id}
+                className="flex items-center gap-4 px-6 w-full group cursor-pointer"
+                onClick={() => handleWebsiteClick(site)}
               >
-                {bookmark.faviconUrl ? (
-                  <img src={bookmark.faviconUrl} alt="" className="w-10 h-10" />
-                ) : (
-                  <BookmarkSimple size={40} weight="duotone" />
-                )}
-                <div className="flex-1 min-w-0">
-                  <div className="text-lg font-semibold truncate">{bookmark.title}</div>
-                  <div className="text-xs opacity-90 truncate">{new URL(bookmark.url).hostname}</div>
-                </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="opacity-0 group-hover:opacity-100 absolute right-2"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleDeleteBookmark(bookmark.id)
+                <img 
+                  src={site.favicon} 
+                  alt="" 
+                  className="w-10 h-10"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
                   }}
-                >
-                  <Trash size={16} />
-                </Button>
-              </div>
-            )) : undefined}
-            content={(bookmarks?.length || 0) === 0 ? (
-              <div className="flex items-center gap-4 px-6">
-                <BookmarkSimple size={48} weight="duotone" />
-                <div>
-                  <div className="text-lg font-semibold">Bookmarks</div>
-                  <div className="text-sm opacity-90">No bookmarks yet</div>
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="text-lg font-semibold truncate">{site.title}</div>
+                  <div className="text-xs opacity-90 truncate flex items-center gap-2">
+                    <span>{new URL(site.url).hostname}</span>
+                    <span>•</span>
+                    <span>{site.visitCount} visits</span>
+                  </div>
                 </div>
               </div>
-            ) : undefined}
-            onClick={() => (bookmarks?.length || 0) === 0 && setBookmarkDialogOpen(true)}
-          />
-
-          <LiveTile
-            size="1x2"
-            backgroundColor="var(--tile-orange)"
-            animationType={(notes?.length || 0) > 1 ? 'slideshow' : 'none'}
-            interval={6000}
-            slideshowContent={(notes?.length || 0) > 0 ? (notes || []).map(note => (
-              <div key={note.id} className="flex flex-col items-center gap-3 p-4 w-full h-full relative group">
-                <NoteIcon size={48} weight="duotone" />
-                <div className="text-center flex-1 overflow-hidden">
-                  <div className="text-sm font-bold mb-1 line-clamp-1">{note.title}</div>
-                  <div className="text-xs opacity-90 line-clamp-3">{note.content || 'Empty note'}</div>
-                </div>
-                <div className="text-xs opacity-75">{getRelativeTime(note.updatedAt)}</div>
-                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleEditNote(note)
-                    }}
-                  >
-                    <PencilSimple size={16} />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleDeleteNote(note.id)
-                    }}
-                  >
-                    <Trash size={16} />
-                  </Button>
-                </div>
-              </div>
-            )) : undefined}
-            content={(notes?.length || 0) === 0 ? (
-              <div className="flex flex-col items-center gap-3 text-center px-3">
-                <NoteIcon size={56} weight="duotone" />
-                <div>
-                  <div className="text-sm font-semibold mb-1">Notes</div>
-                  <div className="text-xs opacity-90">No notes yet</div>
-                </div>
-              </div>
-            ) : undefined}
-            onClick={() => (notes?.length || 0) === 0 && setNoteDialogOpen(true)}
+            ))}
           />
 
           <LiveTile
             size="2x2"
             backgroundColor="var(--tile-green)"
+            animationType="slideshow"
+            interval={3000}
+            slideshowContent={galleryImages.map(img => (
+              <div key={img.id} className="relative w-full h-full">
+                <img
+                  src={img.thumbnail}
+                  alt={img.name}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
+                  <div className="text-sm font-semibold">{img.name}</div>
+                  <div className="text-xs opacity-90">{formatFileSize(img.size)}</div>
+                </div>
+              </div>
+            ))}
+          />
+
+          <LiveTile
+            size="1x2"
+            backgroundColor="var(--tile-orange)"
+            animationType="slideshow"
+            interval={8000}
+            slideshowContent={documents.map((doc, index) => (
+              <div key={doc.id} className="flex flex-col p-4 w-full h-full overflow-hidden">
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText size={24} weight="duotone" />
+                  <div className="text-xs font-bold truncate">{doc.name}</div>
+                </div>
+                <div className="flex-1 overflow-auto text-xs leading-relaxed opacity-90 whitespace-pre-wrap">
+                  {doc.content.slice(0, 300)}...
+                </div>
+                <div className="text-xs opacity-75 mt-2">{getRelativeTime(doc.lastModified)}</div>
+              </div>
+            ))}
+          />
+
+          <LiveTile
+            size="2x2"
+            backgroundColor="var(--tile-pink)"
+            animationType="none"
+            content={(
+              <div className="flex flex-col w-full h-full p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <FolderOpen size={32} weight="duotone" />
+                  <div>
+                    <div className="text-xl font-bold">Documents Folder</div>
+                    <div className="text-xs opacity-90">{folderContents.length} items</div>
+                  </div>
+                </div>
+                
+                <div className="flex-1 overflow-y-auto space-y-2">
+                  {folderContents.map(item => (
+                    <div key={item.id} className="flex items-center gap-3 text-sm bg-white/10 rounded p-2 cursor-pointer hover:bg-white/20 transition-colors">
+                      {item.type === 'folder' ? (
+                        <Folder size={24} weight="duotone" />
+                      ) : typeof item.thumbnail === 'string' && item.thumbnail.startsWith('http') ? (
+                        <img src={item.thumbnail} alt="" className="w-6 h-6 object-cover rounded" />
+                      ) : (
+                        <div className="text-xl">{item.thumbnail || '📄'}</div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="truncate font-medium">{item.name}</div>
+                        <div className="text-xs opacity-75">
+                          {item.size ? formatFileSize(item.size) : 'Folder'} • {getRelativeTime(item.dateModified)}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          />
+
+          <LiveTile
+            size="2x2"
+            backgroundColor="var(--tile-cyan)"
             animationType="none"
             content={(
               <div className="flex flex-col w-full h-full p-6">
@@ -264,17 +306,17 @@ function App() {
                   <ClockClockwise size={32} weight="duotone" />
                   <div>
                     <div className="text-xl font-bold">Recent Activity</div>
-                    <div className="text-xs opacity-90">{activities?.length || 0} activities tracked</div>
+                    <div className="text-xs opacity-90">{activities?.length || 0} activities</div>
                   </div>
                 </div>
                 
                 <div className="flex-1 overflow-y-auto space-y-2">
                   {(activities?.length || 0) === 0 ? (
                     <div className="text-sm opacity-75 text-center mt-8">
-                      No activity yet. Start by adding content!
+                      No activity yet. Start interacting with tiles!
                     </div>
                   ) : (
-                    (activities || []).slice(0, 8).map(activity => (
+                    (activities || []).slice(0, 10).map(activity => (
                       <div key={activity.id} className="flex items-start gap-2 text-sm bg-white/10 rounded p-2">
                         <div className="mt-0.5">{getActivityIcon(activity.type)}</div>
                         <div className="flex-1 min-w-0">
@@ -291,26 +333,26 @@ function App() {
 
           <LiveTile
             size="2x1"
-            backgroundColor="var(--tile-pink)"
+            backgroundColor="var(--tile-yellow)"
             animationType="pulse"
             content={(
               <div className="flex items-center justify-between w-full px-8">
                 <div className="flex flex-col gap-1">
-                  <div className="text-2xl font-bold">Storage</div>
-                  <div className="text-sm opacity-90">Total uploads</div>
+                  <div className="text-2xl font-bold">System Stats</div>
+                  <div className="text-sm opacity-90">Real-time monitoring</div>
                 </div>
                 <div className="flex gap-6">
                   <div className="text-center">
-                    <div className="text-3xl font-bold font-mono">{photos?.length || 0}</div>
+                    <div className="text-3xl font-bold font-mono">{recentFiles.length}</div>
+                    <div className="text-xs opacity-80">Files</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-3xl font-bold font-mono">{browserHistory.length}</div>
+                    <div className="text-xs opacity-80">Sites</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-3xl font-bold font-mono">{galleryImages.length}</div>
                     <div className="text-xs opacity-80">Photos</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold font-mono">{bookmarks?.length || 0}</div>
-                    <div className="text-xs opacity-80">Links</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold font-mono">{notes?.length || 0}</div>
-                    <div className="text-xs opacity-80">Notes</div>
                   </div>
                 </div>
               </div>
@@ -319,16 +361,14 @@ function App() {
 
           <LiveTile
             size="1x1"
-            backgroundColor="var(--tile-cyan)"
+            backgroundColor="var(--tile-red)"
             animationType="pulse"
             content={(
               <div className="flex flex-col items-center gap-2">
-                <UploadSimple size={48} weight="duotone" />
+                <File size={48} weight="duotone" />
                 <div className="text-center">
-                  <div className="text-xs font-semibold">Total Size</div>
-                  <div className="text-lg font-mono">
-                    {formatFileSize((photos || []).reduce((sum, p) => sum + p.size, 0))}
-                  </div>
+                  <div className="text-xs font-semibold">Documents</div>
+                  <div className="text-2xl font-mono font-bold">{documents.length}</div>
                 </div>
               </div>
             )}

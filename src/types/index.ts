@@ -24,9 +24,56 @@ export interface Note {
 
 export interface Activity {
   id: string
-  type: 'photo_added' | 'bookmark_added' | 'note_created' | 'note_updated' | 'tile_clicked'
+  type: 'photo_added' | 'bookmark_added' | 'note_created' | 'note_updated' | 'tile_clicked' | 'file_accessed' | 'website_visited'
   description: string
   timestamp: number
+}
+
+export interface RecentFile {
+  id: string
+  name: string
+  path: string
+  extension: string
+  size: number
+  lastAccessed: number
+  type: 'document' | 'image' | 'video' | 'audio' | 'code' | 'other'
+}
+
+export interface BrowserHistory {
+  id: string
+  title: string
+  url: string
+  favicon: string
+  visitCount: number
+  lastVisit: number
+}
+
+export interface GalleryImage {
+  id: string
+  name: string
+  path: string
+  thumbnail: string
+  size: number
+  dateModified: number
+}
+
+export interface DocumentContent {
+  id: string
+  name: string
+  path: string
+  content: string
+  type: 'txt' | 'pdf' | 'docx'
+  lastModified: number
+}
+
+export interface FolderItem {
+  id: string
+  name: string
+  path: string
+  type: 'file' | 'folder'
+  thumbnail?: string
+  size?: number
+  dateModified: number
 }
 
 export type TileSize = '1x1' | '2x1' | '1x2' | '2x2' | '4x2'

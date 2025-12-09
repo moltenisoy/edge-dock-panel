@@ -24,7 +24,7 @@ export async function logActivity(
   type: Activity['type'],
   description: string
 ): Promise<void> {
-  const activities = await spark.kv.get<Activity[]>('activities') || []
+  const activities = await window.spark.kv.get<Activity[]>('activities') || []
   
   const newActivity: Activity = {
     id: `activity-${Date.now()}`,
@@ -33,10 +33,6 @@ export async function logActivity(
     timestamp: Date.now()
   }
   
-  await spark.kv.set('activities', [newActivity, ...activities].slice(0, 100))
+  await window.spark.kv.set('activities', [newActivity, ...activities].slice(0, 100))
 }
-
-
-
-
 

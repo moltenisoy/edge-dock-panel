@@ -1,11 +1,11 @@
 # Planning Guide
 
-A responsive Windows-inspired live tile dashboard featuring dynamic animated tiles with persistent user data, including photo galleries, bookmarks, notes, and activity tracking for a personalized, data-rich experience.
+A responsive Windows-inspired live tile dashboard featuring dynamic animated tiles with system integration demos, including recent files, browser history, image galleries, document previews, and folder monitoring with realistic mock data that demonstrates real-world use cases.
 
 **Experience Qualities**: 
-1. **Dynamic** - Tiles animate with smooth flips, slides, and transitions while displaying real user content that updates in real-time
-2. **Personal** - User's own photos, bookmarks, notes, and activities are prominently featured creating meaningful engagement
-3. **Persistent** - All data persists between sessions, creating a dashboard that feels lived-in and valuable
+1. **System-Integrated** - Tiles display realistic mock data simulating file system, browser history, and folder monitoring features
+2. **Live-Updated** - Auto-refreshing tiles simulate real-time file watching and system monitoring
+3. **Feature-Rich** - Demonstrates document preview, image galleries, recent files, and browser history integration patterns
 
 **Complexity Level**: Complex Application (advanced functionality, likely with multiple views)
 - This is a data-driven tile dashboard with user content management (photos, bookmarks, notes), real-time updates, persistent storage across sessions, file uploads, content preview, and management dialogs for adding/editing/deleting user data.

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useKV } from '@github/spark/hooks'
 import { LiveTile, TileSize, AnimationType } from './components/LiveTile'
 import {
   Calendar,
@@ -38,7 +37,7 @@ interface TileConfig {
 }
 
 function App() {
-  const [tiles] = useKV<TileConfig[]>('dashboard-tiles', [
+  const [tiles] = useState<TileConfig[]>([
     {
       id: '1',
       size: '2x2',

@@ -1,66 +1,70 @@
 # Planning Guide
 
-A responsive Windows-inspired live tile dashboard featuring dynamic animated tiles with masonry layout, supporting multiple sizes and animation types for a modern, engaging interface.
+A responsive Windows-inspired live tile dashboard featuring dynamic animated tiles with persistent user data, including photo galleries, bookmarks, notes, and activity tracking for a personalized, data-rich experience.
 
 **Experience Qualities**: 
-1. **Dynamic** - Tiles animate with smooth flips, slides, and transitions creating a lively, engaging dashboard
-2. **Organized** - Clean masonry grid adapts fluidly to different tile sizes while maintaining visual harmony
-3. **Playful** - Colorful tiles with varied animations create delight and personality without overwhelming
+1. **Dynamic** - Tiles animate with smooth flips, slides, and transitions while displaying real user content that updates in real-time
+2. **Personal** - User's own photos, bookmarks, notes, and activities are prominently featured creating meaningful engagement
+3. **Persistent** - All data persists between sessions, creating a dashboard that feels lived-in and valuable
 
-**Complexity Level**: Light Application (multiple features with basic state)
-- This is a tile-based dashboard with configurable tile components, multiple animation types, size variations, and responsive grid layout. It focuses on visual presentation and smooth animations while maintaining straightforward state management.
+**Complexity Level**: Complex Application (advanced functionality, likely with multiple views)
+- This is a data-driven tile dashboard with user content management (photos, bookmarks, notes), real-time updates, persistent storage across sessions, file uploads, content preview, and management dialogs for adding/editing/deleting user data.
 
 ## Essential Features
 
-### Live Tile Component
-- **Functionality**: Animated tile component with configurable size, colors, images, and animation types
-- **Purpose**: Create visually engaging dashboard elements that can display dynamic content
-- **Trigger**: Component mounts with specified props
-- **Progression**: Tile renders → Animation begins (flip/slideshow/carousel/cube/pulse) → Loops continuously → User can click for interaction
-- **Success criteria**: Smooth 60fps animations, clean transitions between animation states, no visual glitches
+### Photo Gallery Tile
+- **Functionality**: User uploads photos which are stored persistently and displayed in rotating tile slideshow
+- **Purpose**: Showcase personal photos in the dashboard with easy upload and management
+- **Trigger**: User clicks "Add Photos" button
+- **Progression**: Click add button → File picker opens → Select images → Images uploaded and stored → Tile shows slideshow of photos → Photos cycle every 5s
+- **Success criteria**: Images persist between sessions, smooth transitions, supports multiple formats (jpg, png, webp), thumbnail generation
 
-### Masonry Grid Layout
-- **Functionality**: CSS Grid-based responsive layout that arranges tiles of varying sizes efficiently
-- **Purpose**: Create an organized, Windows Start-like visual hierarchy with tiles of different proportions
-- **Trigger**: Page load with tile data
-- **Progression**: Load tile configuration → Calculate grid positions → Render tiles in masonry pattern → Adapt on window resize
-- **Success criteria**: No overlapping tiles, efficient space usage, smooth responsive behavior, maintains alignment
+### Bookmarks Manager Tile
+- **Functionality**: User adds website bookmarks with titles and URLs, displayed with favicons in rotating tiles
+- **Purpose**: Quick access to frequently visited websites with visual recognition via favicons
+- **Trigger**: User clicks "Add Bookmark" button
+- **Progression**: Click add → Dialog opens → Enter URL and title → Favicon automatically fetched → Bookmark saved → Appears in rotating bookmark tile
+- **Success criteria**: Bookmarks persist, favicons display correctly, click opens URL in new tab, can delete bookmarks
 
-### Multiple Tile Sizes
-- **Functionality**: Support 1x1 (120x120), 2x1 (250x120), 1x2 (120x250), 2x2 (250x250), 4x2 (510x250) tile sizes
-- **Purpose**: Create visual variety and hierarchy like Windows Start menu
-- **Trigger**: Tile component receives size prop
-- **Progression**: Render with size prop → Apply dimensions → Position in grid with correct span
-- **Success criteria**: Exact pixel dimensions, proper grid spanning, maintains aspect ratio
+### Notes Preview Tile
+- **Functionality**: Create and display text notes with scrolling content preview in tile
+- **Purpose**: Quick note-taking and viewing directly from dashboard
+- **Trigger**: User clicks "Add Note" button
+- **Progression**: Click add → Note dialog opens → Type title and content → Save → Note appears in tile with scrolling text → Click to view/edit full note
+- **Success criteria**: Notes persist, text scrolls smoothly, supports long content, can edit/delete notes
 
-### Sub-Tile Grid Support
-- **Functionality**: Optional 2x2 grid inside a single tile showing 4 mini-tiles
-- **Purpose**: Display multiple related pieces of information within one tile unit
-- **Trigger**: Tile component receives subTiles array prop
-- **Progression**: Parent tile renders → Split into 4 equal quadrants → Each sub-tile displays independently with mini content
-- **Success criteria**: Clean 2x2 division, proportional mini-tiles, no spacing issues
+### Recent Activity Tracker
+- **Functionality**: Automatically tracks user interactions (tiles clicked, items added, actions performed) and displays recent activity
+- **Purpose**: Show user engagement history and provide quick navigation to recent actions
+- **Trigger**: Any user action (upload photo, add bookmark, create note, click tile)
+- **Progression**: User performs action → Activity logged with timestamp → Recent activity tile updates → Shows last 10 activities with icons and timestamps
+- **Success criteria**: Activities persist, real-time updates, chronological order, includes action type and timestamp
 
-### Animation Types
-- **Functionality**: Five animation types (flip, slideshow, carousel, cube, pulse) for tile content
-- **Purpose**: Create visual interest and dynamic content display
-- **Trigger**: Animation type prop determines behavior
-- **Progression**: 
-  - **Flip**: Rotates on Y-axis showing back content → Returns to front → Repeats every 4s
-  - **Slideshow**: Fades between multiple images/content → Cycles through array → Loops
-  - **Carousel**: Slides horizontally through content → Infinite horizontal scroll
-  - **Cube**: 3D cube rotation effect between 4 sides → Rotates 90° on X/Y axis
-  - **Pulse**: Subtle scale and glow animation → Breathes in/out → Continuous
-- **Success criteria**: Smooth transforms, proper timing, no content flash, hardware-accelerated
+### File Upload Monitor
+- **Functionality**: Track all files uploaded to the dashboard (photos, documents) with metadata
+- **Purpose**: Provide overview of uploaded content with file names, sizes, and upload times
+- **Trigger**: User uploads any file
+- **Progression**: File uploaded → Metadata extracted → Added to upload history → Monitor tile shows count and recent uploads
+- **Success criteria**: Metadata accurate, shows file size in readable format, displays upload timestamp
+
+### Content Management
+- **Functionality**: Each tile type has add/edit/delete capabilities via dialogs
+- **Purpose**: Allow users to manage their dashboard content easily
+- **Trigger**: Click tile management button or tile itself
+- **Progression**: Click manage → Dialog opens with current content → User can add/edit/delete → Changes save → Tile updates immediately
+- **Success criteria**: Instant updates, confirmation for delete, validation for inputs, accessible dialogs
 
 ## Edge Case Handling
-- **Small viewports** - Tiles scale down proportionally while maintaining grid structure
-- **Missing content** - Tiles show placeholder color/pattern when no image provided
-- **Long animation arrays** - Slideshow/carousel handle any number of content items efficiently
-- **Grid overflow** - Auto-wrapping tiles create new rows as needed
-- **Rapid resize** - Debounced grid recalculation prevents layout thrashing
+- **No user content** - Empty state messages encourage users to add photos, bookmarks, and notes
+- **Large file uploads** - File size validation prevents oversized uploads, shows error messages
+- **Invalid URLs** - Bookmark validation ensures proper URL format before saving
+- **Corrupted data** - Graceful error handling if stored data is invalid or missing
+- **Network failures** - Favicon fetching fails gracefully with fallback icon
+- **Small viewports** - Tiles reorganize into single column with reduced sizes on mobile
+- **Storage limits** - Warning when approaching storage capacity with option to delete content
 
 ## Design Direction
-The design should evoke modern Windows aesthetic - clean, colorful, geometric precision with smooth animations. Tiles should feel tactile and interactive with depth created through shadows and 3D transforms. Vibrant but harmonious color palette creates energy without chaos.
+The design should evoke modern Windows 11 aesthetic - clean, colorful, geometric precision with smooth animations and meaningful user content. Tiles should feel personal and valuable, displaying the user's own data. Depth through shadows, 3D transforms, and content-rich tiles creates an engaging, productive dashboard experience.
 
 ## Color Selection
 Vibrant, saturated colors with strong personality reminiscent of Windows 11/10 Metro design.
@@ -98,36 +102,47 @@ Clean, modern sans-serif with geometric precision that complements the tile aest
 
 ## Component Selection
 - **Components**: 
+  - Dialog (shadcn) for add/edit content forms (bookmarks, notes)
   - Card (shadcn) as base for tile structure with custom sizing
-  - Badge (shadcn) for tile labels and notification counts
-  - Avatar (shadcn) for profile tiles and contact tiles
-  - No dialog/modal components - focus on tile grid experience
+  - Badge (shadcn) for notification counts and status indicators
+  - Button (shadcn) for tile actions and management controls
+  - Input & Textarea (shadcn) for bookmark and note forms
+  - Label (shadcn) for form field labels
+  - ScrollArea (shadcn) for note content preview
+  - Alert (shadcn) for error/success messages
   
 - **Customizations**: 
-  - Custom `<LiveTile />` component with animation engine and size variants
-  - Custom `.tile-flip`, `.tile-slideshow`, `.tile-carousel`, `.tile-cube`, `.tile-pulse` animation classes
-  - Custom grid layout utility that calculates optimal masonry positioning
-  - Custom `useTileAnimation` hook managing animation state and timing
+  - Custom `<LiveTile />` component with animation engine and user data display
+  - Custom photo upload component with drag-and-drop support
+  - Custom bookmark manager with favicon fetching
+  - Custom note editor with preview mode
+  - Custom activity tracker with timeline display
   
 - **States**: 
-  - Tile: idle / animating / hovered / pressed
-  - Animation cycle: content-a / transitioning / content-b / transitioning (varies by type)
-  - Grid: loading / rendered / resizing
+  - Tile: empty / loading / displaying-content / hovered / editing
+  - Dialogs: closed / open / submitting / success / error
+  - Content: loading / loaded / error / empty
+  - Upload: idle / uploading / complete / failed
   
 - **Icon Selection**: 
-  - Phosphor duotone icons for tile content (Calendar, Envelope, Image, ChartBar, Cloud, etc.)
-  - Large 48px icons for 1x1 tiles
-  - Smaller 32px icons for sub-tiles
+  - Image (Phosphor) for photo gallery tiles
+  - BookmarkSimple (Phosphor) for bookmark tiles
+  - Note (Phosphor) for note tiles
+  - ClockClockwise (Phosphor) for activity tracker
+  - UploadSimple (Phosphor) for file upload
+  - Plus (Phosphor) for add actions
+  - Trash (Phosphor) for delete actions
+  - PencilSimple (Phosphor) for edit actions
   
 - **Spacing**: 
   - Tile gap: `gap-4` (16px) between tiles in grid
-  - Tile padding: `p-4` (16px) for 1x1, `p-6` (24px) for larger tiles
-  - Sub-tile gap: `gap-1` (4px) between mini tiles
-  - Grid container: `p-8` (32px) overall padding
+  - Tile padding: `p-6` (24px) for content tiles
+  - Dialog padding: `p-6` (24px) with `gap-4` between form fields
+  - Grid container: `px-4 py-8` (16px horizontal, 32px vertical)
   
 - **Mobile**: 
-  - Tiles scale to single column below 640px with full width
-  - Animation complexity reduces (disable cube, simplify to fade)
-  - Touch interactions for tile clicks
-  - Smaller base tile size (100x100 instead of 120x120)
-  - Grid gap reduces to `gap-2` (8px) on mobile
+  - Tiles scale to full width below 768px
+  - Dialogs become full-screen sheets on mobile
+  - Touch-optimized button sizes (min 44px)
+  - Larger tap targets for tile management
+  - Simplified animations for performance

@@ -77,7 +77,8 @@ function App() {
       'night-light': 'Toggled night light',
       'screenshot': 'Screenshot captured',
       'lock-screen': 'Screen locked',
-      'custom-script': tile.customScript ? `Executing: ${tile.customScript.slice(0, 50)}...` : 'Executing custom script...'
+      'custom-script': tile.customScript ? `Executing: ${tile.customScript.slice(0, 50)}...` : 'Executing custom script...',
+      'folder': `Opening folder: ${tile.title}`
     }
 
     await new Promise(resolve => setTimeout(resolve, 400))
@@ -272,6 +273,7 @@ function App() {
           settings={settings || DEFAULT_SETTINGS}
           onSettingsChange={handleSettingsChange}
           tiles={tiles || []}
+          onTilesChange={setTiles}
           onExecute={handleExecuteTile}
           onReorder={handleReorderTiles}
         />

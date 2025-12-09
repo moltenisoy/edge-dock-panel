@@ -76,7 +76,7 @@ export interface FolderItem {
   dateModified: number
 }
 
-export type TileSize = '1x1' | '2x1' | '1x2' | '2x2' | '4x2'
+export type TileSize = 'small' | 'medium' | 'large' | 'wide' | 'tall'
 export type AnimationType = 'none' | 'flip' | 'slideshow' | 'carousel' | 'pulse' | 'cube'
 
 export type ActionType = 
@@ -95,8 +95,16 @@ export type ActionType =
   | 'night-light'
   | 'screenshot'
   | 'lock-screen'
+  | 'folder'
 
 export type DockPosition = 'left' | 'right' | 'top' | 'bottom'
+
+export interface GridPosition {
+  row: number
+  col: number
+  width: number
+  height: number
+}
 
 export interface QuickLaunchTile {
   id: string
@@ -108,6 +116,11 @@ export interface QuickLaunchTile {
   customScript?: string
   filePath?: string
   createdAt: number
+  size?: TileSize
+  gridPosition?: GridPosition
+  isFolder?: boolean
+  folderContents?: QuickLaunchTile[]
+  animation?: AnimationType
 }
 
 export interface SidebarSettings {

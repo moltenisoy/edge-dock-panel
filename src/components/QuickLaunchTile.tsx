@@ -8,6 +8,7 @@ interface QuickLaunchTileProps {
   tile: TileType
   onExecute: (tile: TileType) => void
   onDelete?: (id: string) => void
+  onOpenFolder?: (tile: TileType) => void
   isDragging?: boolean
   showLabels?: boolean
   size?: number
@@ -17,6 +18,7 @@ export function QuickLaunchTile({
   tile, 
   onExecute, 
   onDelete,
+  onOpenFolder,
   isDragging = false,
   showLabels = true,
   size = 100
@@ -27,6 +29,11 @@ export function QuickLaunchTile({
 
   const handleClick = async () => {
     if (isDragging) return
+    
+    if (tile.isFolder && onOpenFolder) {
+      onOpenFolder(tile)
+      return
+    }
     
     setIsExecuting(true)
     await onExecute(tile)
@@ -68,6 +75,12 @@ export function QuickLaunchTile({
         {showLabels && (
           <div className="text-xs font-medium text-center leading-tight drop-shadow">
             {tile.title}
+          </div>
+        )}
+        
+        {tile.isFolder && tile.folderContents && (
+          <div className="absolute bottom-1 right-1 text-xs bg-black/30 backdrop-blur-sm px-1.5 py-0.5 rounded-full">
+            {tile.folderContents.length}
           </div>
         )}
       </div>

@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Switch } from './ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
 import { QuickLaunchSidebar } from './QuickLaunchSidebar'
+import { GridEditor } from './GridEditor'
 import { SidebarSettings, QuickLaunchTile as TileType, DockPosition } from '@/types'
 import { ScrollArea } from './ui/scroll-area'
 import * as PhosphorIcons from '@phosphor-icons/react'
@@ -17,6 +18,7 @@ interface SettingsPanelProps {
   settings: SidebarSettings
   onSettingsChange: (settings: SidebarSettings) => void
   tiles: TileType[]
+  onTilesChange: (tiles: TileType[]) => void
   onExecute: (tile: TileType) => void
   onReorder: (tiles: TileType[]) => void
 }
@@ -27,6 +29,7 @@ export function SettingsPanel({
   settings,
   onSettingsChange,
   tiles,
+  onTilesChange,
   onExecute,
   onReorder
 }: SettingsPanelProps) {
@@ -69,7 +72,7 @@ export function SettingsPanel({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl h-[90vh] p-0 gap-0">
+      <DialogContent className="max-w-[95vw] h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 border-b">
           <DialogTitle className="text-2xl">Sidebar Settings</DialogTitle>
           <DialogDescription>
@@ -81,8 +84,8 @@ export function SettingsPanel({
           <div className="flex-1 border-r">
             <ScrollArea className="h-full">
               <div className="p-6">
-                <Tabs defaultValue="appearance" className="space-y-6">
-                  <TabsList className="grid w-full grid-cols-3">
+                <Tabs defaultValue="grid" className="space-y-6 h-full">
+                  <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="appearance">
                       <PhosphorIcons.Palette size={18} weight="duotone" className="mr-2" />
                       Appearance
@@ -90,6 +93,10 @@ export function SettingsPanel({
                     <TabsTrigger value="layout">
                       <PhosphorIcons.Layout size={18} weight="duotone" className="mr-2" />
                       Layout
+                    </TabsTrigger>
+                    <TabsTrigger value="grid">
+                      <PhosphorIcons.GridFour size={18} weight="duotone" className="mr-2" />
+                      Grid Editor
                     </TabsTrigger>
                     <TabsTrigger value="behavior">
                       <PhosphorIcons.Gear size={18} weight="duotone" className="mr-2" />
@@ -228,6 +235,14 @@ export function SettingsPanel({
                         </Select>
                       </div>
                     </div>
+                  </TabsContent>
+
+                  <TabsContent value="grid" className="h-[calc(90vh-200px)]">
+                    <GridEditor
+                      tiles={tiles}
+                      onTilesChange={onTilesChange}
+                      gridSize={{ rows: localSettings.gridRows, cols: localSettings.gridColumns }}
+                    />
                   </TabsContent>
 
                   <TabsContent value="behavior" className="space-y-6">

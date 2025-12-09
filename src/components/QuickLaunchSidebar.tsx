@@ -1,11 +1,13 @@
 import { QuickLaunchTile as TileType, SidebarSettings } from '@/types'
 import { QuickLaunchTile } from './QuickLaunchTile'
+import { FolderPanel } from './FolderPanel'
 import { Button } from './ui/button'
 import { ScrollArea } from './ui/scroll-area'
 import { motion, AnimatePresence } from 'framer-motion'
 import * as PhosphorIcons from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { Reorder } from 'framer-motion'
+import { useState } from 'react'
 
 interface QuickLaunchSidebarProps {
   tiles: TileType[]
@@ -34,6 +36,7 @@ export function QuickLaunchSidebar({
   isPreview = false,
   scale = 1
 }: QuickLaunchSidebarProps) {
+  const [openFolder, setOpenFolder] = useState<TileType | null>(null)
   const position = settings.dockPosition
   const isVertical = position === 'left' || position === 'right'
   
@@ -135,6 +138,7 @@ export function QuickLaunchSidebar({
                     tile={tile}
                     onExecute={onExecute}
                     onDelete={!isPreview ? onDeleteTile : undefined}
+                    onOpenFolder={(folder) => setOpenFolder(folder)}
                     showLabels={settings.showLabels}
                     size={settings.tileSize * scale}
                   />
@@ -174,6 +178,16 @@ export function QuickLaunchSidebar({
           )}
         </div>
       </ScrollArea>
+      
+      {openFolder && (
+        <FolderPanel
+          folder={openFolder}
+          isOpen={true}
+          onClose={() => setOpenFolder(null)}
+          onExecute={onExecute}
+          position={position}
+        />
+      )}
     </motion.div>
   )
 }

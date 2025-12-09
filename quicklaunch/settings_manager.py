@@ -1,6 +1,6 @@
 import json
 import os
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from typing import Dict, Optional
 
 
@@ -19,15 +19,11 @@ class Settings:
     show_labels: bool = True
     edge_trigger_size: int = 5
     edge_trigger_delay: int = 200
-    keyboard_shortcuts: Dict[str, str] = None
-
-    def __post_init__(self):
-        if self.keyboard_shortcuts is None:
-            self.keyboard_shortcuts = {
-                "toggle_sidebar": "ctrl+alt+l",
-                "open_settings": "ctrl+alt+c",
-                "show_sidebar": "ctrl+alt+q",
-            }
+    keyboard_shortcuts: Dict[str, str] = field(default_factory=lambda: {
+        "toggle_sidebar": "ctrl+alt+l",
+        "open_settings": "ctrl+alt+c",
+        "show_sidebar": "ctrl+alt+q",
+    })
 
 
 class SettingsManager:

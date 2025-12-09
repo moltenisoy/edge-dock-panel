@@ -31,7 +31,7 @@ class EdgeDetector(QThread):
                     self.in_zone = False
             elif not in_zone:
                 self.in_zone = False
-            time.sleep(0.05)
+            time.sleep(0.1)
 
     def _in_trigger_zone(self, x: int, y: int, screen):
         if self.dock_position == "left":

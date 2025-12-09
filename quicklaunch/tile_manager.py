@@ -3,7 +3,7 @@ import os
 import sqlite3
 import time
 import uuid
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, fields
 from typing import List, Optional
 
 
@@ -67,11 +67,13 @@ class TileManager:
         self.conn.commit()
 
     def update_tile(self, tile_id: str, **kwargs):
+        valid = {f.name for f in fields(Tile)} - {"id", "created_at"}
         assignments = []
         values = []
         for key, value in kwargs.items():
-            if key in {"title", "action_type", "icon", "color", "tile_order", "custom_script", "file_path"}:
-                assignments.append(f"{key} = ?")
+            column = "tile_order" if key == "order" else key
+            if key in valid or column == "tile_order":
+                assignments.append(f"{column} = ?")
                 values.append(value)
         if assignments:
             values.append(tile_id)
@@ -96,12 +98,15 @@ class TileManager:
     def import_tiles(self, path: str):
         with open(path, "r", encoding="utf-8") as file:
             tiles = json.load(file)
-        self.conn.execute("DELETE FROM tiles")
-        for index, data in enumerate(tiles):
-            tile = Tile(**data)
-            tile.order = index
-            self.add_tile(tile)
-        self.conn.commit()
+        with self.conn:
+            self.conn.execute("DELETE FROM tiles")
+            for index, data in enumerate(tiles):
+                tile = Tile(**data)
+                tile.order = index
+                self.conn.execute(
+                    "INSERT INTO tiles (id, title, action_type, icon, color, tile_order, custom_script, file_path, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (tile.id, tile.title, tile.action_type, tile.icon, tile.color, tile.order, tile.custom_script, tile.file_path, tile.created_at),
+                )
 
     def ensure_defaults(self):
         cursor = self.conn.execute("SELECT COUNT(*) FROM tiles")

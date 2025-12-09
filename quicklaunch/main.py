@@ -1,7 +1,7 @@
 import os
 import sys
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QAction, QApplication, QMenu, QSystemTrayIcon
+from PyQt6.QtWidgets import QAction, QApplication, QMenu, QStyle, QSystemTrayIcon
 from action_executor import ActionExecutor
 from edge_detector import EdgeDetector
 from keyboard_handler import KeyboardHandler
@@ -34,7 +34,8 @@ class QuickLaunchApp:
     def _create_tray_icon(self):
         tray = QSystemTrayIcon()
         icon_path = os.path.join(os.path.dirname(__file__), "icon.ico")
-        tray.setIcon(QIcon(icon_path) if os.path.exists(icon_path) else self.app.style().standardIcon(QSystemTrayIcon.MessageIcon.Information))
+        fallback_icon = self.app.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon)
+        tray.setIcon(QIcon(icon_path) if os.path.exists(icon_path) else fallback_icon)
         menu = QMenu()
         show_action = QAction("Show", tray)
         hide_action = QAction("Hide", tray)

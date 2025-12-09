@@ -3,6 +3,7 @@ import os
 import subprocess
 import time
 from ctypes import POINTER, cast
+from pathlib import Path
 from typing import Callable, Dict
 
 import wmi
@@ -13,7 +14,6 @@ from tile_manager import Tile
 from win10toast import ToastNotifier
 import win32api
 import win32con
-import win32gui
 from windows_api import set_animations_enabled
 
 
@@ -41,7 +41,7 @@ class ActionExecutor:
             "lock-screen": self.lock_screen,
             "open-file": lambda: self.open_file(tile.file_path),
             "open-folder": lambda: self.open_folder(tile.file_path),
-            "custom-script": lambda: self.execute_custom_script(tile.custom_script or "", "powershell"),
+            "custom-script": lambda: self.execute_custom_script(tile.custom_script or ""),
             "folder": lambda: None,
         }
         action = actions.get(tile.action_type)
@@ -70,8 +70,14 @@ class ActionExecutor:
         $target = if ($value -eq 1) { 0 } else { 1 }
         Set-ItemProperty -Path $path -Name '(default)' -Value $target
         """
-        subprocess.run(["powershell", "-Command", script], shell=True)
-        self._notify("Airplane mode toggled")
+        try:
+            result = subprocess.run(["powershell", "-Command", script], shell=False, capture_output=True)
+            if result.returncode == 0:
+                self._notify("Airplane mode toggled")
+            else:
+                self._notify("Airplane mode change requires administrator access")
+        except Exception:
+            self._notify("Airplane mode change failed")
 
     def toggle_wifi(self):
         adapters = self.wmi.Win32_NetworkAdapter(NetEnabled=True)
@@ -87,26 +93,32 @@ class ActionExecutor:
 
     def toggle_bluetooth(self):
         script = "Get-PnpDevice -Class Bluetooth | ForEach-Object { if ($_.Status -eq 'OK') { Disable-PnpDevice -InstanceId $_.InstanceId -Confirm:$false } else { Enable-PnpDevice -InstanceId $_.InstanceId -Confirm:$false } }"
-        subprocess.run(["powershell", "-Command", script], shell=True)
+        subprocess.run(["powershell", "-Command", script], shell=False)
         self._notify("Bluetooth toggled")
 
     def brightness_up(self):
-        wmi_obj = wmi.WMI(namespace="wmi")
-        levels = wmi_obj.WmiMonitorBrightness()
-        methods = wmi_obj.WmiMonitorBrightnessMethods()
-        for monitor in levels:
-            value = min(100, monitor.CurrentBrightness + 10)
-            methods[0].WmiSetBrightness(value, 0)
-        self._notify("Brightness increased")
+        try:
+            wmi_obj = wmi.WMI(namespace="wmi")
+            levels = wmi_obj.WmiMonitorBrightness()
+            methods = wmi_obj.WmiMonitorBrightnessMethods()
+            for monitor in levels:
+                value = min(100, monitor.CurrentBrightness + 10)
+                methods[0].WmiSetBrightness(value, 0)
+            self._notify("Brightness increased")
+        except Exception:
+            self._notify("Brightness control unavailable")
 
     def brightness_down(self):
-        wmi_obj = wmi.WMI(namespace="wmi")
-        levels = wmi_obj.WmiMonitorBrightness()
-        methods = wmi_obj.WmiMonitorBrightnessMethods()
-        for monitor in levels:
-            value = max(0, monitor.CurrentBrightness - 10)
-            methods[0].WmiSetBrightness(value, 0)
-        self._notify("Brightness decreased")
+        try:
+            wmi_obj = wmi.WMI(namespace="wmi")
+            levels = wmi_obj.WmiMonitorBrightness()
+            methods = wmi_obj.WmiMonitorBrightnessMethods()
+            for monitor in levels:
+                value = max(0, monitor.CurrentBrightness - 10)
+                methods[0].WmiSetBrightness(value, 0)
+            self._notify("Brightness decreased")
+        except Exception:
+            self._notify("Brightness control unavailable")
 
     def toggle_night_light(self):
         script = """
@@ -118,7 +130,7 @@ class ActionExecutor:
             Set-ItemProperty -Path $path -Name Data -Value ([byte[]]$bytes)
         }
         """
-        subprocess.run(["powershell", "-Command", script], shell=True)
+        subprocess.run(["powershell", "-Command", script], shell=False)
         self._notify("Night light toggled")
 
     def take_screenshot(self):
@@ -135,31 +147,33 @@ class ActionExecutor:
         ctypes.windll.user32.LockWorkStation()
 
     def open_file(self, path: str):
-        if path and os.path.exists(path):
+        if self._valid_path(path) and os.path.exists(path):
             os.startfile(path)
 
     def open_folder(self, path: str):
-        if path and os.path.isdir(path):
+        if self._valid_path(path) and os.path.isdir(path):
             os.startfile(path)
 
-    def execute_custom_script(self, script: str, script_type: str = "powershell"):
+    def execute_custom_script(self, script: str):
         if not script:
             return
-        if script_type == "powershell":
-            subprocess.run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", script], shell=True)
-        elif script_type == "batch":
-            temp = os.path.join(os.getcwd(), "quicklaunch_temp.bat")
-            with open(temp, "w", encoding="utf-8") as file:
-                file.write(script)
-            subprocess.run(["cmd", "/c", temp], shell=True)
-            os.remove(temp)
-        elif script_type == "python":
-            exec(script, {})
-        self._notify("Script executed")
+        path = Path(script).expanduser()
+        if not self._valid_path(str(path)) or not path.exists():
+            return
+        mode = "batch" if path.suffix.lower() == ".bat" else "powershell"
+        executed = False
+        if mode == "powershell":
+            subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", str(path)], shell=False)
+            executed = True
+        elif mode == "batch":
+            subprocess.run(["cmd", "/c", str(path)], shell=False)
+            executed = True
+        if executed:
+            self._notify("Script executed")
 
     def toggle_system_animations(self):
         try:
-            key = win32api.RegOpenKeyEx(win32con.HKEY_CURRENT_USER, r"Control Panel\\Desktop\\WindowMetrics", 0, win32con.KEY_READ)
+            key = win32api.RegOpenKeyEx(win32con.HKEY_CURRENT_USER, r"Control Panel\\Desktop", 0, win32con.KEY_READ)
             current, _ = win32api.RegQueryValueEx(key, "MinAnimate")
             win32api.RegCloseKey(key)
             target = "0" if str(current) == "1" else "1"
@@ -174,3 +188,9 @@ class ActionExecutor:
             self.toaster.show_toast("QuickLaunch", message, duration=3, threaded=True)
         except Exception:
             return
+
+    def _valid_path(self, path: str) -> bool:
+        if not path:
+            return False
+        resolved = Path(path).expanduser().resolve()
+        return resolved.is_absolute() and resolved.exists()

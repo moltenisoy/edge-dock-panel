@@ -1,5 +1,6 @@
 import ctypes
 import os
+import shutil
 import subprocess
 import time
 from ctypes import POINTER, cast
@@ -192,7 +193,11 @@ class ActionExecutor:
 
     def open_terminal(self):
         try:
-            os.startfile("cmd.exe")
+            terminal = shutil.which("wt.exe")
+            if terminal:
+                os.startfile(terminal)
+            else:
+                os.startfile("cmd.exe")
             self._notify("Terminal opened")
         except OSError:
             self._notify("Terminal unavailable")

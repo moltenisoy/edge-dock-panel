@@ -20,10 +20,16 @@ class QuickLaunchApp:
         self.settings = SettingsManager()
         self.tile_manager = TileManager()
         self.action_executor = ActionExecutor()
-        self.theme = ThemeManager()
+        self.theme = ThemeManager(self.settings.settings.high_contrast, self.settings.settings.tile_scale)
         self.sidebar = SidebarWindow(self.tile_manager, self.action_executor, self.settings, self.theme)
         self.keyboard_handler = KeyboardHandler()
-        self.edge_detector = EdgeDetector(self.settings.settings.dock_position, self.settings.settings.edge_trigger_size, self.settings.settings.edge_trigger_delay)
+        self.edge_detector = EdgeDetector(
+            self.settings.settings.dock_position,
+            self.settings.settings.edge_trigger_size,
+            self.settings.settings.edge_trigger_delay,
+            self.settings.settings.use_hot_corners,
+            self.settings.settings.corner_size,
+        )
         self.edge_detector.triggered.connect(self.sidebar.show_sidebar)
         self.edge_detector.start()
         self.tray_icon = self._create_tray_icon()
@@ -54,12 +60,20 @@ class QuickLaunchApp:
 
     def _tray_clicked(self, reason):
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
-            self.sidebar.toggle()
+            action = self.settings.settings.tray_click_action
+            if action == "show":
+                self.sidebar.show_sidebar()
+            elif action == "hide":
+                self.sidebar.hide()
+            else:
+                self.sidebar.toggle()
 
     def _register_hotkeys(self):
         shortcuts = self.settings.settings.keyboard_shortcuts
         self.keyboard_handler.register(shortcuts.get("toggle_sidebar", "ctrl+alt+l"), self.sidebar.toggle)
         self.keyboard_handler.register(shortcuts.get("show_sidebar", "ctrl+alt+q"), self.sidebar.show_sidebar)
+        self.keyboard_handler.register(shortcuts.get("hide_sidebar", "ctrl+alt+h"), self.sidebar.hide)
+        self.keyboard_handler.register(shortcuts.get("refresh_tiles", "ctrl+alt+r"), self.sidebar.refresh_tiles)
 
     def run(self):
         self.sidebar.show_sidebar()

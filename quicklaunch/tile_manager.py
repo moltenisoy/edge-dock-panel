@@ -125,6 +125,11 @@ class TileManager:
                 ("Animations", "disable-animations", "✨", "#8338ec"),
                 ("Night Light", "night-light", "🌃", "#118ab2"),
                 ("Airplane", "airplane-mode", "✈️", "#f77f00"),
+                ("Task Manager", "task-manager", "🧭", "#00b4d8"),
+                ("Notepad", "open-notepad", "📝", "#06d6a0"),
+                ("Terminal", "open-terminal", "⌨️", "#f25f5c"),
+                ("Settings", "open-settings-app", "⚙️", "#a78bfa"),
+                ("Clipboard", "clipboard-settings", "📋", "#2b9348"),
             ]
             for index, item in enumerate(defaults):
                 tile = Tile.create(item[0], item[1], item[2], item[3], index)

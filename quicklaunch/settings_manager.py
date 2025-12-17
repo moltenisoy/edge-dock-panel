@@ -14,7 +14,13 @@ class Settings:
     grid_rows: int = 4
     tile_size: int = 80
     animation_speed: int = 250
+    reduced_motion: bool = False
     dock_position: str = "left"
+    use_hot_corners: bool = False
+    corner_size: int = 24
+    tray_click_action: str = "toggle"
+    high_contrast: bool = False
+    tile_scale: float = 1.0
     auto_hide: bool = True
     show_labels: bool = True
     edge_trigger_size: int = 5
@@ -23,6 +29,8 @@ class Settings:
         "toggle_sidebar": "ctrl+alt+l",
         "open_settings": "ctrl+alt+c",
         "show_sidebar": "ctrl+alt+q",
+        "hide_sidebar": "ctrl+alt+h",
+        "refresh_tiles": "ctrl+alt+r",
     })
 
 

@@ -12,14 +12,16 @@ class TileButton(QPushButton):
         self.theme = theme
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setCheckable(False)
-        self.setMinimumHeight(80)
+        self.setAccessibleName(tile.title)
+        scaled_height = int(80 * self.theme.tile_scale)
+        self.setMinimumHeight(max(64, scaled_height))
         self.setStyleSheet(self._style())
         layout = QVBoxLayout()
         layout.setSpacing(6)
         layout.setContentsMargins(10, 10, 10, 10)
         icon_label = QLabel(tile.icon)
         icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon_label.setFont(QFont("Segoe UI Emoji", 22))
+        icon_label.setFont(QFont("Segoe UI Emoji", max(18, int(22 * self.theme.tile_scale))))
         text_label = QLabel(tile.title)
         text_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         text_label.setFont(self.theme.font)
@@ -36,5 +38,14 @@ class TileButton(QPushButton):
 
     def _style(self) -> str:
         color = self.theme.tile_color(self.tile.color).name()
+        hover = self.theme.hover_color(self.tile.color).name()
+        pressed = self.theme.pressed_color(self.tile.color).name()
         radius = self.theme.tile_radius
-        return f"background-color:{color};border:none;border-radius:{radius}px;color:#ffffff;"
+        return (
+            "QPushButton{"
+            f"background-color:{color};border:none;border-radius:{radius}px;color:#ffffff;"
+            "padding: 6px;"
+            "}"
+            f"QPushButton:hover{{background-color:{hover};}}"
+            f"QPushButton:pressed{{background-color:{pressed};}}"
+        )

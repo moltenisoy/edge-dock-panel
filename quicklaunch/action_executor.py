@@ -42,6 +42,11 @@ class ActionExecutor:
             "open-file": lambda: self.open_file(tile.file_path),
             "open-folder": lambda: self.open_folder(tile.file_path),
             "custom-script": lambda: self.execute_custom_script(tile.custom_script or ""),
+            "task-manager": self.open_task_manager,
+            "open-notepad": self.open_notepad,
+            "open-terminal": self.open_terminal,
+            "open-settings-app": self.open_settings_app,
+            "clipboard-settings": self.open_clipboard_settings,
             "folder": lambda: None,
         }
         action = actions.get(tile.action_type)
@@ -170,6 +175,41 @@ class ActionExecutor:
             executed = True
         if executed:
             self._notify("Script executed")
+
+    def open_task_manager(self):
+        try:
+            os.startfile("taskmgr.exe")
+            self._notify("Task Manager opened")
+        except OSError:
+            return
+
+    def open_notepad(self):
+        try:
+            os.startfile("notepad.exe")
+            self._notify("Notepad opened")
+        except OSError:
+            return
+
+    def open_terminal(self):
+        try:
+            subprocess.Popen(["cmd.exe"])
+            self._notify("Terminal opened")
+        except OSError:
+            return
+
+    def open_settings_app(self):
+        try:
+            os.startfile("ms-settings:")
+            self._notify("Settings opened")
+        except OSError:
+            return
+
+    def open_clipboard_settings(self):
+        try:
+            os.startfile("ms-settings:clipboard")
+            self._notify("Clipboard settings opened")
+        except OSError:
+            return
 
     def toggle_system_animations(self):
         try:

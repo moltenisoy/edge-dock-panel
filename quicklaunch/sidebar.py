@@ -20,8 +20,9 @@ class SidebarWindow(QMainWindow):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.container = QWidget()
         self.grid = QGridLayout()
-        self.grid.setSpacing(12)
-        self.grid.setContentsMargins(12, 12, 12, 12)
+        spacing = int(12 * self.theme.tile_scale)
+        self.grid.setSpacing(spacing)
+        self.grid.setContentsMargins(spacing, spacing, spacing, spacing)
         self.container.setLayout(self.grid)
         self.setCentralWidget(self.container)
         self.refresh_tiles()
@@ -41,7 +42,11 @@ class SidebarWindow(QMainWindow):
             row = index // settings.grid_columns
             col = index % settings.grid_columns
             self.grid.addWidget(button, row, col)
-        self.container.setStyleSheet(f"background-color: {self.theme.sidebar_color().name()}; border-radius: 14px;")
+        border = "rgba(255,255,255,28)" if self.theme.high_contrast else "rgba(255,255,255,18)"
+        self.container.setStyleSheet(
+            f"background-color: {self.theme.sidebar_color().name()};"
+            f"border-radius: 16px; border: 1px solid {border};"
+        )
 
     def _handle_tile(self, tile: Tile):
         self.action_executor.execute(tile)
@@ -69,7 +74,8 @@ class SidebarWindow(QMainWindow):
     def animate_in(self):
         settings = self.settings_manager.settings
         self.animation = QPropertyAnimation(self, b"pos")
-        self.animation.setDuration(settings.animation_speed)
+        duration = 0 if settings.reduced_motion else settings.animation_speed
+        self.animation.setDuration(duration)
         self.animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         start = self.pos()
         if settings.dock_position == "left":

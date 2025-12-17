@@ -7,6 +7,7 @@ from theme_manager import ThemeManager
 BASE_TILE_HEIGHT = 80
 ICON_FONT_BASE = 22
 ICON_FONT_MIN = 18
+MIN_TILE_HEIGHT = 64
 
 
 class TileButton(QPushButton):
@@ -18,7 +19,7 @@ class TileButton(QPushButton):
         self.setCheckable(False)
         self.setAccessibleName(tile.title)
         scaled_height = int(BASE_TILE_HEIGHT * self.theme.tile_scale)
-        self.setMinimumHeight(max(64, scaled_height))
+        self.setMinimumHeight(max(MIN_TILE_HEIGHT, scaled_height))
         self.setStyleSheet(self._style())
         layout = QVBoxLayout()
         layout.setSpacing(6)

@@ -192,7 +192,7 @@ class ActionExecutor:
 
     def open_terminal(self):
         try:
-            subprocess.Popen(["cmd.exe"])
+            os.startfile("cmd.exe")
             self._notify("Terminal opened")
         except OSError:
             self._notify("Terminal unavailable")

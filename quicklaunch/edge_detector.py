@@ -36,16 +36,8 @@ class EdgeDetector(QThread):
             time.sleep(0.1)
 
     def _in_trigger_zone(self, x: int, y: int, screen):
-        if self.use_hot_corners:
-            corner = self.corner_size
-            if self.dock_position == "left":
-                return (x <= self.trigger_size and y <= corner) or (x <= self.trigger_size and y >= screen.height() - corner)
-            if self.dock_position == "right":
-                return (x >= screen.width() - self.trigger_size and y <= corner) or (x >= screen.width() - self.trigger_size and y >= screen.height() - corner)
-            if self.dock_position == "top":
-                return (y <= self.trigger_size and x <= corner) or (y <= self.trigger_size and x >= screen.width() - corner)
-            if self.dock_position == "bottom":
-                return (y >= screen.height() - self.trigger_size and x <= corner) or (y >= screen.height() - self.trigger_size and x >= screen.width() - corner)
+        if self.use_hot_corners and self._in_hot_corner(x, y, screen):
+            return True
         if self.dock_position == "left":
             return x <= self.trigger_size
         if self.dock_position == "right":
@@ -54,6 +46,18 @@ class EdgeDetector(QThread):
             return y <= self.trigger_size
         if self.dock_position == "bottom":
             return y >= screen.height() - self.trigger_size
+        return False
+
+    def _in_hot_corner(self, x: int, y: int, screen):
+        corner = self.corner_size
+        if self.dock_position == "left":
+            return (x <= self.trigger_size and y <= corner) or (x <= self.trigger_size and y >= screen.height() - corner)
+        if self.dock_position == "right":
+            return (x >= screen.width() - self.trigger_size and y <= corner) or (x >= screen.width() - self.trigger_size and y >= screen.height() - corner)
+        if self.dock_position == "top":
+            return (y <= self.trigger_size and x <= corner) or (y <= self.trigger_size and x >= screen.width() - corner)
+        if self.dock_position == "bottom":
+            return (y >= screen.height() - self.trigger_size and x <= corner) or (y >= screen.height() - self.trigger_size and x >= screen.width() - corner)
         return False
 
     def stop(self):

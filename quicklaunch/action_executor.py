@@ -181,35 +181,35 @@ class ActionExecutor:
             os.startfile("taskmgr.exe")
             self._notify("Task Manager opened")
         except OSError:
-            return
+            self._notify("Task Manager unavailable")
 
     def open_notepad(self):
         try:
             os.startfile("notepad.exe")
             self._notify("Notepad opened")
         except OSError:
-            return
+            self._notify("Notepad unavailable")
 
     def open_terminal(self):
         try:
             subprocess.Popen(["cmd.exe"])
             self._notify("Terminal opened")
         except OSError:
-            return
+            self._notify("Terminal unavailable")
 
     def open_settings_app(self):
         try:
             os.startfile("ms-settings:")
             self._notify("Settings opened")
         except OSError:
-            return
+            self._notify("Settings unavailable")
 
     def open_clipboard_settings(self):
         try:
             os.startfile("ms-settings:clipboard")
             self._notify("Clipboard settings opened")
         except OSError:
-            return
+            self._notify("Clipboard settings unavailable")
 
     def toggle_system_animations(self):
         try:

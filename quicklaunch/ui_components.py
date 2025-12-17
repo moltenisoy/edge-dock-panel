@@ -4,6 +4,10 @@ from PyQt6.QtWidgets import QPushButton, QVBoxLayout, QWidget, QLabel
 from tile_manager import Tile
 from theme_manager import ThemeManager
 
+BASE_TILE_HEIGHT = 80
+ICON_FONT_BASE = 22
+ICON_FONT_MIN = 18
+
 
 class TileButton(QPushButton):
     def __init__(self, tile: Tile, theme: ThemeManager, parent=None):
@@ -13,7 +17,7 @@ class TileButton(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setCheckable(False)
         self.setAccessibleName(tile.title)
-        scaled_height = int(80 * self.theme.tile_scale)
+        scaled_height = int(BASE_TILE_HEIGHT * self.theme.tile_scale)
         self.setMinimumHeight(max(64, scaled_height))
         self.setStyleSheet(self._style())
         layout = QVBoxLayout()
@@ -21,7 +25,7 @@ class TileButton(QPushButton):
         layout.setContentsMargins(10, 10, 10, 10)
         icon_label = QLabel(tile.icon)
         icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon_label.setFont(QFont("Segoe UI Emoji", max(18, int(22 * self.theme.tile_scale))))
+        icon_label.setFont(QFont("Segoe UI Emoji", max(ICON_FONT_MIN, int(ICON_FONT_BASE * self.theme.tile_scale))))
         text_label = QLabel(tile.title)
         text_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         text_label.setFont(self.theme.font)

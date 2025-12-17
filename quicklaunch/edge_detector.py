@@ -50,15 +50,25 @@ class EdgeDetector(QThread):
 
     def _in_hot_corner(self, x: int, y: int, screen):
         corner = self.corner_size
-        if self.dock_position == "left":
-            return (x <= self.trigger_size and y <= corner) or (x <= self.trigger_size and y >= screen.height() - corner)
-        if self.dock_position == "right":
-            return (x >= screen.width() - self.trigger_size and y <= corner) or (x >= screen.width() - self.trigger_size and y >= screen.height() - corner)
-        if self.dock_position == "top":
-            return (y <= self.trigger_size and x <= corner) or (y <= self.trigger_size and x >= screen.width() - corner)
-        if self.dock_position == "bottom":
-            return (y >= screen.height() - self.trigger_size and x <= corner) or (y >= screen.height() - self.trigger_size and x >= screen.width() - corner)
-        return False
+        checks = {
+            "left": [
+                x <= self.trigger_size and y <= corner,
+                x <= self.trigger_size and y >= screen.height() - corner,
+            ],
+            "right": [
+                x >= screen.width() - self.trigger_size and y <= corner,
+                x >= screen.width() - self.trigger_size and y >= screen.height() - corner,
+            ],
+            "top": [
+                y <= self.trigger_size and x <= corner,
+                y <= self.trigger_size and x >= screen.width() - corner,
+            ],
+            "bottom": [
+                y >= screen.height() - self.trigger_size and x <= corner,
+                y >= screen.height() - self.trigger_size and x >= screen.width() - corner,
+            ],
+        }
+        return any(checks.get(self.dock_position, []))
 
     def stop(self):
         self.running = False

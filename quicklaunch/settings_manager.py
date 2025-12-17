@@ -16,6 +16,7 @@ class Settings:
     animation_speed: int = 250
     reduced_motion: bool = False
     dock_position: str = "left"
+    preferred_terminal: str = "auto"
     use_hot_corners: bool = False
     corner_size: int = 24
     tray_click_action: str = "toggle"

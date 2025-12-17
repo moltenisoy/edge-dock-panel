@@ -19,12 +19,13 @@ from windows_api import set_animations_enabled
 
 
 class ActionExecutor:
-    def __init__(self):
+    def __init__(self, preferred_terminal: str = "auto"):
         devices = AudioUtilities.GetSpeakers()
         interface = devices.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
         self.volume = cast(interface, POINTER(IAudioEndpointVolume))
         self.wmi = wmi.WMI()
         self.toaster = ToastNotifier()
+        self.preferred_terminal = preferred_terminal.lower()
 
     def execute(self, tile: Tile):
         actions: Dict[str, Callable] = {
@@ -194,7 +195,11 @@ class ActionExecutor:
     def open_terminal(self):
         try:
             terminal = shutil.which("wt.exe")
-            if terminal:
+            if self.preferred_terminal == "wt" and terminal:
+                os.startfile(terminal)
+            elif self.preferred_terminal == "cmd":
+                os.startfile("cmd.exe")
+            elif terminal:
                 os.startfile(terminal)
             else:
                 os.startfile("cmd.exe")

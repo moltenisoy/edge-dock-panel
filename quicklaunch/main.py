@@ -19,7 +19,7 @@ class QuickLaunchApp:
         self.app = QApplication(sys.argv)
         self.settings = SettingsManager()
         self.tile_manager = TileManager()
-        self.action_executor = ActionExecutor()
+        self.action_executor = ActionExecutor(self.settings.settings.preferred_terminal)
         self.theme = ThemeManager(self.settings.settings.high_contrast, self.settings.settings.tile_scale)
         self.sidebar = SidebarWindow(self.tile_manager, self.action_executor, self.settings, self.theme)
         self.keyboard_handler = KeyboardHandler()

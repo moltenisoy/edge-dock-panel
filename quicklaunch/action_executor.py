@@ -1,5 +1,6 @@
 import ctypes
 import os
+import shutil
 import subprocess
 import time
 from ctypes import POINTER, cast
@@ -18,12 +19,13 @@ from windows_api import set_animations_enabled
 
 
 class ActionExecutor:
-    def __init__(self):
+    def __init__(self, preferred_terminal: str = "auto"):
         devices = AudioUtilities.GetSpeakers()
         interface = devices.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
         self.volume = cast(interface, POINTER(IAudioEndpointVolume))
         self.wmi = wmi.WMI()
         self.toaster = ToastNotifier()
+        self.preferred_terminal = preferred_terminal.lower()
 
     def execute(self, tile: Tile):
         actions: Dict[str, Callable] = {
@@ -42,6 +44,11 @@ class ActionExecutor:
             "open-file": lambda: self.open_file(tile.file_path),
             "open-folder": lambda: self.open_folder(tile.file_path),
             "custom-script": lambda: self.execute_custom_script(tile.custom_script or ""),
+            "task-manager": self.open_task_manager,
+            "open-notepad": self.open_notepad,
+            "open-terminal": self.open_terminal,
+            "open-settings-app": self.open_settings_app,
+            "clipboard-settings": self.open_clipboard_settings,
             "folder": lambda: None,
         }
         action = actions.get(tile.action_type)
@@ -170,6 +177,49 @@ class ActionExecutor:
             executed = True
         if executed:
             self._notify("Script executed")
+
+    def open_task_manager(self):
+        try:
+            os.startfile("taskmgr.exe")
+            self._notify("Task Manager opened")
+        except OSError:
+            self._notify("Task Manager unavailable")
+
+    def open_notepad(self):
+        try:
+            os.startfile("notepad.exe")
+            self._notify("Notepad opened")
+        except OSError:
+            self._notify("Notepad unavailable")
+
+    def open_terminal(self):
+        try:
+            terminal = shutil.which("wt.exe")
+            if self.preferred_terminal == "wt" and terminal:
+                os.startfile(terminal)
+            elif self.preferred_terminal == "cmd":
+                os.startfile("cmd.exe")
+            elif terminal:
+                os.startfile(terminal)
+            else:
+                os.startfile("cmd.exe")
+            self._notify("Terminal opened")
+        except OSError:
+            self._notify("Terminal unavailable")
+
+    def open_settings_app(self):
+        try:
+            os.startfile("ms-settings:")
+            self._notify("Settings opened")
+        except OSError:
+            self._notify("Settings unavailable")
+
+    def open_clipboard_settings(self):
+        try:
+            os.startfile("ms-settings:clipboard")
+            self._notify("Clipboard settings opened")
+        except OSError:
+            self._notify("Clipboard settings unavailable")
 
     def toggle_system_animations(self):
         try:

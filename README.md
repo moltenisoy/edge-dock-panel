@@ -79,6 +79,15 @@ npm run dev
 
 Navigate to the provided localhost URL to see the demo.
 
+### Production Build
+
+```bash
+npm run build
+npm run preview
+```
+
+The build output is written to `dist/` and can be served by any static host.
+
 ---
 
 ## 🪟 Native Windows Implementation
